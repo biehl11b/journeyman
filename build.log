@@ -1,0 +1,514 @@
++ node -v
+v22.23.5
++ java -version
+openjdk version "21.0.13.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)
+OpenJDK 64-Bit Server VM Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS, mixed mode, sharing)
+++ cat plugins.txt
++ npm install --no-audit --no-fund --legacy-peer-deps @capacitor/core@8.6.0 @capacitor/cli@8.6.0 @capacitor/ios@8.6.0 @capacitor/android@8.6.0 @capacitor/app@8.1.2 @capacitor/splash-screen@8.0.2 @capacitor/status-bar@8.0.4 @capgo/capacitor-native-biometric@8.9.1 @capacitor-community/in-app-review@8.0.0 @capacitor/assets@4.0.0
+
+added 157 packages in 5s
++ npm ls --depth=0
+tradestart-native@1.0.0 /home/runner/work/journeyman/journeyman/native
+├── @capacitor-community/in-app-review@8.0.0
+├── @capacitor/android@8.6.0
+├── @capacitor/app@8.1.2
+├── @capacitor/assets@4.0.0
+├── @capacitor/cli@8.6.0
+├── @capacitor/core@8.6.0
+├── @capacitor/ios@8.6.0
+├── @capacitor/splash-screen@8.0.2
+├── @capacitor/status-bar@8.0.4
+├── @capgo/capacitor-native-biometric@8.9.1
+├── @emnapi/runtime@1.11.3 extraneous
+└── @img/sharp-wasm32@0.35.5 extraneous
+
++ node scripts/prepare-www.mjs
+fonts bundled: 15
+www ready: [ 'index.html', 'vendor' ] 16 font files
++ '[' -d android ']'
++ npx cap add android
+✔ Adding native android project in android in 25.86ms
+✔ add in 26.38ms
+✔ Copying web assets from www to android/app/src/main/assets/public in 4.54ms
+✔ Creating capacitor.config.json in android/app/src/main/assets in 257.61μs
+✔ copy android in 10.24ms
+✔ Updating Android plugins in 844.78μs
+[info] Found 5 Capacitor plugins for android:
+       @capacitor-community/in-app-review@8.0.0
+       @capacitor/app@8.1.2
+       @capacitor/splash-screen@8.0.2
+       @capacitor/status-bar@8.0.4
+       @capgo/capacitor-native-biometric@8.9.1
+✔ update android in 16.12ms
+✔ Syncing Gradle in 119.39μs
+[success] android platform added!
+Follow the Developer Workflow guide to get building:
+https://capacitorjs.com/docs/basics/workflow
++ node scripts/patch-native.mjs android
+Android manifest patched
++ npx capacitor-assets generate --android --iconBackgroundColor '#1A2326' --iconBackgroundColorDark '#1A2326' --splashBackgroundColor '#1A2326' --splashBackgroundColorDark '#0B1012'
+[log] xml(load) at /home/runner/work/journeyman/journeyman/native/android/app/src/main/AndroidManifest.xml
+[log] xml(load) Found root namespaces in XML file: http://schemas.android.com/apk/res/android
+Generating assets for android
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-ldpi/ic_launcher.png (1.46 KB)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-mdpi/ic_launcher.png (3.47 KB)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-hdpi/ic_launcher.png (10.06 KB)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-xhdpi/ic_launcher.png (19.77 KB)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png (47.95 KB)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png (88.56 KB)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-ldpi/ic_launcher_round.png (3.76 KB)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png (6.36 KB)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png (13.45 KB)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png (22.9 KB)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png (48.95 KB)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png (84.9 KB)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-ldpi/ic_launcher_foreground.png (2.18 KB)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png (3.61 KB)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png (7.59 KB)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png (12.91 KB)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png (27.01 KB)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png (46.07 KB)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-ldpi/ic_launcher_background.png (144 B)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-mdpi/ic_launcher_background.png (174 B)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-hdpi/ic_launcher_background.png (270 B)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-xhdpi/ic_launcher_background.png (342 B)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-xxhdpi/ic_launcher_background.png (700 B)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_background.png (1.03 KB)
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+CREATE android icon /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+CREATE android splash /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable/splash.png (72.1 KB)
+CREATE android splash /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-land-ldpi/splash.png (33.43 KB)
+CREATE android splash /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-land-mdpi/splash.png (72.43 KB)
+CREATE android splash /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-land-hdpi/splash.png (195.25 KB)
+CREATE android splash /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-land-xhdpi/splash.png (483.22 KB)
+CREATE android splash /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-land-xxhdpi/splash.png (750.42 KB)
+CREATE android splash /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-land-xxxhdpi/splash.png (1.04 MB)
+CREATE android splash /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-port-ldpi/splash.png (33.35 KB)
+CREATE android splash /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-port-mdpi/splash.png (72.1 KB)
+CREATE android splash /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-port-hdpi/splash.png (193 KB)
+CREATE android splash /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-port-xhdpi/splash.png (476.86 KB)
+CREATE android splash /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-port-xxhdpi/splash.png (740.16 KB)
+CREATE android splash /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-port-xxxhdpi/splash.png (1.03 MB)
+CREATE android splash-dark /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-night/splash.png (33.44 KB)
+CREATE android splash-dark /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-land-night-ldpi/splash.png (33.44 KB)
+CREATE android splash-dark /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-land-night-mdpi/splash.png (72.5 KB)
+CREATE android splash-dark /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-land-night-hdpi/splash.png (195.4 KB)
+CREATE android splash-dark /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-land-night-xhdpi/splash.png (483.7 KB)
+CREATE android splash-dark /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-land-night-xxhdpi/splash.png (750.76 KB)
+CREATE android splash-dark /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-land-night-xxxhdpi/splash.png (1.04 MB)
+CREATE android splash-dark /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-port-night-ldpi/splash.png (33.4 KB)
+CREATE android splash-dark /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-port-night-mdpi/splash.png (72.29 KB)
+CREATE android splash-dark /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-port-night-hdpi/splash.png (193.01 KB)
+CREATE android splash-dark /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-port-night-xhdpi/splash.png (477.1 KB)
+CREATE android splash-dark /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-port-night-xxhdpi/splash.png (740.5 KB)
+CREATE android splash-dark /home/runner/work/journeyman/journeyman/native/android/app/src/main/res/drawable-port-night-xxxhdpi/splash.png (1.03 MB)
+
+
+Totals:
+android: 74 generated, 10.65 MB total
++ npx cap sync android
+✔ Copying web assets from www to android/app/src/main/assets/public in 6.73ms
+✔ Creating capacitor.config.json in android/app/src/main/assets in 429.68μs
+✔ copy android in 13.40ms
+✔ Updating Android plugins in 817.65μs
+[info] Found 5 Capacitor plugins for android:
+       @capacitor-community/in-app-review@8.0.0
+       @capacitor/app@8.1.2
+       @capacitor/splash-screen@8.0.2
+       @capacitor/status-bar@8.0.4
+       @capgo/capacitor-native-biometric@8.9.1
+✔ update android in 21.76ms
+[info] Sync finished in 0.047s
++ cd android
++ chmod +x gradlew
+++ grep -o 'targetSdkVersion *= *[0-9]*' variables.gradle
+++ grep -o '[0-9]*$'
++ TS=36
++ '[' 36 -lt 36 ']'
++ grep -n 'compileSdkVersion\|targetSdkVersion\|minSdkVersion' variables.gradle
+2:    minSdkVersion = 24
+3:    compileSdkVersion = 36
+4:    targetSdkVersion = 36
++ VC=104
+++ node -p 'require('\''../package.json'\'').version'
++ VN=1.0.0
++ sed -i 's/versionCode [0-9]\+/versionCode 104/; s/versionName "[^"]*"/versionName "1.0.0"/' app/build.gradle
++ grep -n 'versionCode\|versionName' app/build.gradle
+10:        versionCode 104
+11:        versionName "1.0.0"
++ ./gradlew assembleDebug --no-daemon --stacktrace
+Downloading https://services.gradle.org/distributions/gradle-8.14.3-all.zip
+.....................10%.....................20%......................30%.....................40%......................50%.....................60%.....................70%......................80%.....................90%......................100%
+
+Welcome to Gradle 8.14.3!
+
+Here are the highlights of this release:
+ - Java 24 support
+ - GraalVM Native Image toolchain selection
+ - Enhancements to test reporting
+ - Build Authoring improvements
+
+For more details see https://docs.gradle.org/8.14.3/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :app
+WARNING: Using flatDir should be avoided because it doesn't support any meta-data formats.
+
+> Configure project :capacitor-cordova-android-plugins
+WARNING: Using flatDir should be avoided because it doesn't support any meta-data formats.
+
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :capacitor-android:preBuild UP-TO-DATE
+> Task :capacitor-android:preDebugBuild UP-TO-DATE
+> Task :capacitor-app:preBuild UP-TO-DATE
+> Task :capacitor-app:preDebugBuild UP-TO-DATE
+> Task :capacitor-community-in-app-review:preBuild UP-TO-DATE
+> Task :capacitor-community-in-app-review:preDebugBuild UP-TO-DATE
+> Task :capacitor-android:writeDebugAarMetadata
+> Task :capacitor-app:writeDebugAarMetadata
+> Task :capacitor-community-in-app-review:writeDebugAarMetadata
+> Task :capacitor-cordova-android-plugins:preBuild UP-TO-DATE
+> Task :capacitor-cordova-android-plugins:preDebugBuild UP-TO-DATE
+> Task :capacitor-splash-screen:preBuild UP-TO-DATE
+> Task :capacitor-splash-screen:preDebugBuild UP-TO-DATE
+> Task :app:javaPreCompileDebug
+> Task :capacitor-cordova-android-plugins:writeDebugAarMetadata
+> Task :capacitor-splash-screen:writeDebugAarMetadata
+> Task :capacitor-status-bar:preBuild UP-TO-DATE
+> Task :capacitor-status-bar:preDebugBuild UP-TO-DATE
+> Task :capgo-capacitor-native-biometric:preBuild UP-TO-DATE
+> Task :capgo-capacitor-native-biometric:preDebugBuild UP-TO-DATE
+> Task :capacitor-status-bar:writeDebugAarMetadata
+> Task :capgo-capacitor-native-biometric:writeDebugAarMetadata
+> Task :capacitor-android:processDebugNavigationResources
+> Task :capacitor-app:processDebugNavigationResources
+> Task :capacitor-community-in-app-review:processDebugNavigationResources
+> Task :app:checkDebugAarMetadata
+> Task :capacitor-cordova-android-plugins:processDebugNavigationResources
+> Task :capacitor-splash-screen:processDebugNavigationResources
+> Task :capacitor-status-bar:processDebugNavigationResources
+> Task :capgo-capacitor-native-biometric:processDebugNavigationResources
+> Task :app:processDebugNavigationResources
+> Task :app:generateDebugResValues
+> Task :capacitor-android:generateDebugResValues
+> Task :capacitor-android:generateDebugResources
+> Task :capacitor-android:packageDebugResources
+> Task :capacitor-app:generateDebugResValues
+> Task :capacitor-app:generateDebugResources
+> Task :app:compileDebugNavigationResources
+> Task :capacitor-app:packageDebugResources
+> Task :capacitor-community-in-app-review:generateDebugResValues
+> Task :capacitor-community-in-app-review:generateDebugResources
+> Task :capacitor-community-in-app-review:packageDebugResources
+> Task :capacitor-cordova-android-plugins:generateDebugResValues
+> Task :capacitor-cordova-android-plugins:generateDebugResources
+> Task :capacitor-cordova-android-plugins:packageDebugResources
+> Task :capacitor-splash-screen:generateDebugResValues
+> Task :capacitor-splash-screen:generateDebugResources
+> Task :capacitor-splash-screen:packageDebugResources
+> Task :capacitor-status-bar:generateDebugResValues
+> Task :capacitor-status-bar:generateDebugResources
+> Task :capacitor-status-bar:packageDebugResources
+> Task :capgo-capacitor-native-biometric:generateDebugResValues
+> Task :capgo-capacitor-native-biometric:generateDebugResources
+> Task :capgo-capacitor-native-biometric:packageDebugResources
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:mergeDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :capacitor-android:extractDeepLinksDebug
+> Task :capacitor-app:extractDeepLinksDebug
+> Task :capacitor-community-in-app-review:extractDeepLinksDebug
+> Task :capacitor-community-in-app-review:processDebugManifest
+> Task :capacitor-android:processDebugManifest
+> Task :app:parseDebugLocalResources
+> Task :capacitor-app:processDebugManifest
+> Task :capacitor-cordova-android-plugins:extractDeepLinksDebug
+> Task :capacitor-splash-screen:extractDeepLinksDebug
+> Task :capacitor-cordova-android-plugins:processDebugManifest
+> Task :capacitor-status-bar:extractDeepLinksDebug
+> Task :capacitor-splash-screen:processDebugManifest
+> Task :capacitor-status-bar:processDebugManifest
+> Task :capgo-capacitor-native-biometric:extractDeepLinksDebug
+> Task :capgo-capacitor-native-biometric:processDebugManifest
+> Task :capacitor-android:compileDebugLibraryResources
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :capacitor-app:compileDebugLibraryResources
+> Task :capacitor-android:parseDebugLocalResources
+> Task :capacitor-app:parseDebugLocalResources
+> Task :capacitor-community-in-app-review:compileDebugLibraryResources
+> Task :capacitor-cordova-android-plugins:compileDebugLibraryResources
+> Task :capacitor-app:generateDebugRFile
+> Task :capacitor-community-in-app-review:parseDebugLocalResources
+> Task :capacitor-android:generateDebugRFile
+> Task :capacitor-cordova-android-plugins:parseDebugLocalResources
+> Task :capacitor-splash-screen:compileDebugLibraryResources
+> Task :capacitor-community-in-app-review:generateDebugRFile
+> Task :capacitor-cordova-android-plugins:generateDebugRFile
+> Task :capacitor-status-bar:compileDebugLibraryResources
+> Task :capacitor-splash-screen:parseDebugLocalResources
+> Task :capgo-capacitor-native-biometric:compileDebugLibraryResources
+> Task :capacitor-status-bar:parseDebugLocalResources
+> Task :capacitor-splash-screen:generateDebugRFile
+> Task :capacitor-android:javaPreCompileDebug
+> Task :capgo-capacitor-native-biometric:parseDebugLocalResources
+> Task :capacitor-app:javaPreCompileDebug
+> Task :capacitor-status-bar:generateDebugRFile
+
+> Task :capacitor-android:compileDebugJavaWithJavac
+Note: Some input files use unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+
+> Task :capgo-capacitor-native-biometric:generateDebugRFile
+> Task :capacitor-android:bundleLibCompileToJarDebug
+> Task :capacitor-app:compileDebugJavaWithJavac
+> Task :capacitor-app:bundleLibCompileToJarDebug
+> Task :capacitor-community-in-app-review:javaPreCompileDebug
+> Task :capacitor-cordova-android-plugins:javaPreCompileDebug
+> Task :capacitor-community-in-app-review:compileDebugJavaWithJavac
+> Task :capacitor-cordova-android-plugins:compileDebugJavaWithJavac NO-SOURCE
+> Task :capacitor-community-in-app-review:bundleLibCompileToJarDebug
+> Task :capacitor-cordova-android-plugins:bundleLibCompileToJarDebug
+> Task :capacitor-status-bar:javaPreCompileDebug
+> Task :capacitor-splash-screen:javaPreCompileDebug
+> Task :capgo-capacitor-native-biometric:javaPreCompileDebug
+> Task :app:processDebugResources
+> Task :capacitor-splash-screen:compileDebugJavaWithJavac
+> Task :capacitor-splash-screen:bundleLibCompileToJarDebug
+> Task :capacitor-status-bar:compileDebugJavaWithJavac
+> Task :capacitor-status-bar:bundleLibCompileToJarDebug
+
+> Task :capgo-capacitor-native-biometric:compileDebugJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :capgo-capacitor-native-biometric:bundleLibCompileToJarDebug
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugJavaWithJavac
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :capacitor-android:mergeDebugShaders
+> Task :capacitor-android:compileDebugShaders NO-SOURCE
+> Task :capacitor-android:generateDebugAssets UP-TO-DATE
+> Task :capacitor-android:mergeDebugAssets
+> Task :capacitor-app:mergeDebugShaders
+> Task :capacitor-app:compileDebugShaders NO-SOURCE
+> Task :capacitor-app:generateDebugAssets UP-TO-DATE
+> Task :capacitor-app:mergeDebugAssets
+> Task :capacitor-community-in-app-review:mergeDebugShaders
+> Task :capacitor-community-in-app-review:compileDebugShaders NO-SOURCE
+> Task :capacitor-community-in-app-review:generateDebugAssets UP-TO-DATE
+> Task :capacitor-community-in-app-review:mergeDebugAssets
+> Task :capacitor-cordova-android-plugins:mergeDebugShaders
+> Task :capacitor-cordova-android-plugins:compileDebugShaders NO-SOURCE
+> Task :capacitor-cordova-android-plugins:generateDebugAssets UP-TO-DATE
+> Task :capacitor-cordova-android-plugins:mergeDebugAssets
+> Task :capacitor-splash-screen:mergeDebugShaders
+> Task :capacitor-splash-screen:compileDebugShaders NO-SOURCE
+> Task :capacitor-splash-screen:generateDebugAssets UP-TO-DATE
+> Task :capacitor-splash-screen:mergeDebugAssets
+> Task :capacitor-status-bar:mergeDebugShaders
+> Task :capacitor-status-bar:compileDebugShaders NO-SOURCE
+> Task :capacitor-status-bar:generateDebugAssets UP-TO-DATE
+> Task :capacitor-status-bar:mergeDebugAssets
+> Task :capgo-capacitor-native-biometric:mergeDebugShaders
+> Task :capgo-capacitor-native-biometric:compileDebugShaders NO-SOURCE
+> Task :capgo-capacitor-native-biometric:generateDebugAssets UP-TO-DATE
+> Task :capgo-capacitor-native-biometric:mergeDebugAssets
+> Task :app:mergeDebugAssets
+> Task :capacitor-community-in-app-review:bundleLibRuntimeToJarDebug
+> Task :capacitor-app:bundleLibRuntimeToJarDebug
+> Task :capacitor-splash-screen:bundleLibRuntimeToJarDebug
+> Task :app:compressDebugAssets
+> Task :capacitor-status-bar:bundleLibRuntimeToJarDebug
+> Task :capacitor-cordova-android-plugins:bundleLibRuntimeToJarDebug
+> Task :capacitor-android:bundleLibRuntimeToJarDebug
+> Task :capgo-capacitor-native-biometric:bundleLibRuntimeToJarDebug
+> Task :app:desugarDebugFileDependencies
+> Task :app:dexBuilderDebug
+> Task :app:processDebugJavaRes NO-SOURCE
+> Task :capacitor-android:processDebugJavaRes NO-SOURCE
+> Task :capacitor-app:processDebugJavaRes NO-SOURCE
+> Task :capacitor-community-in-app-review:processDebugJavaRes NO-SOURCE
+> Task :capacitor-cordova-android-plugins:processDebugJavaRes NO-SOURCE
+> Task :capacitor-splash-screen:processDebugJavaRes NO-SOURCE
+> Task :capacitor-status-bar:processDebugJavaRes NO-SOURCE
+> Task :capgo-capacitor-native-biometric:processDebugJavaRes NO-SOURCE
+> Task :app:mergeDebugJavaResource
+> Task :app:checkDebugDuplicateClasses
+> Task :app:mergeDebugGlobalSynthetics
+> Task :capacitor-community-in-app-review:bundleLibRuntimeToDirDebug
+> Task :capacitor-app:bundleLibRuntimeToDirDebug
+> Task :capacitor-splash-screen:bundleLibRuntimeToDirDebug
+> Task :capacitor-status-bar:bundleLibRuntimeToDirDebug
+> Task :capgo-capacitor-native-biometric:bundleLibRuntimeToDirDebug
+> Task :capacitor-cordova-android-plugins:bundleLibRuntimeToDirDebug
+> Task :capacitor-android:bundleLibRuntimeToDirDebug
+> Task :app:mergeDebugJniLibFolders
+> Task :capacitor-android:mergeDebugJniLibFolders
+> Task :capacitor-android:mergeDebugNativeLibs NO-SOURCE
+> Task :app:mergeProjectDexDebug
+> Task :capacitor-android:copyDebugJniLibsProjectOnly
+> Task :capacitor-app:mergeDebugJniLibFolders
+> Task :capacitor-app:mergeDebugNativeLibs NO-SOURCE
+> Task :capacitor-app:copyDebugJniLibsProjectOnly
+> Task :capacitor-community-in-app-review:mergeDebugJniLibFolders
+> Task :capacitor-community-in-app-review:mergeDebugNativeLibs NO-SOURCE
+> Task :capacitor-community-in-app-review:copyDebugJniLibsProjectOnly
+> Task :capacitor-cordova-android-plugins:mergeDebugJniLibFolders
+> Task :capacitor-cordova-android-plugins:mergeDebugNativeLibs NO-SOURCE
+> Task :capacitor-cordova-android-plugins:copyDebugJniLibsProjectOnly
+> Task :capacitor-splash-screen:mergeDebugJniLibFolders
+> Task :capacitor-splash-screen:mergeDebugNativeLibs NO-SOURCE
+> Task :capacitor-splash-screen:copyDebugJniLibsProjectOnly
+> Task :capacitor-status-bar:mergeDebugJniLibFolders
+> Task :capacitor-status-bar:mergeDebugNativeLibs NO-SOURCE
+> Task :capacitor-status-bar:copyDebugJniLibsProjectOnly
+> Task :capgo-capacitor-native-biometric:mergeDebugJniLibFolders
+> Task :capgo-capacitor-native-biometric:mergeDebugNativeLibs NO-SOURCE
+> Task :capgo-capacitor-native-biometric:copyDebugJniLibsProjectOnly
+> Task :app:validateSigningDebug
+> Task :app:mergeDebugNativeLibs NO-SOURCE
+> Task :app:stripDebugDebugSymbols NO-SOURCE
+> Task :app:writeDebugAppMetadata
+> Task :app:mergeLibDexDebug
+> Task :app:writeDebugSigningConfigVersions
+> Task :capacitor-android:stripDebugDebugSymbols NO-SOURCE
+> Task :capacitor-android:checkDebugAarMetadata
+> Task :capacitor-android:copyDebugJniLibsProjectAndLocalJars
+> Task :app:mergeExtDexDebug
+> Task :capacitor-android:extractDebugAnnotations
+> Task :capacitor-android:extractDeepLinksForAarDebug
+> Task :capacitor-android:mergeDebugGeneratedProguardFiles
+> Task :capacitor-android:mergeDebugConsumerProguardFiles
+> Task :capacitor-android:prepareDebugArtProfile
+> Task :capacitor-android:prepareLintJarForPublish
+> Task :capacitor-android:mergeDebugJavaResource
+> Task :capacitor-app:checkDebugAarMetadata
+> Task :capacitor-android:syncDebugLibJars
+> Task :capacitor-android:bundleDebugAar
+> Task :capacitor-android:assembleDebug
+> Task :capacitor-app:stripDebugDebugSymbols NO-SOURCE
+> Task :capacitor-app:copyDebugJniLibsProjectAndLocalJars
+> Task :capacitor-app:extractDebugAnnotations
+> Task :capacitor-app:extractDeepLinksForAarDebug
+> Task :capacitor-app:mergeDebugGeneratedProguardFiles
+> Task :capacitor-app:mergeDebugConsumerProguardFiles
+> Task :capacitor-app:prepareDebugArtProfile
+> Task :capacitor-app:prepareLintJarForPublish
+> Task :capacitor-app:mergeDebugJavaResource
+> Task :capacitor-community-in-app-review:checkDebugAarMetadata
+> Task :capacitor-app:syncDebugLibJars
+> Task :capacitor-app:bundleDebugAar
+> Task :capacitor-app:assembleDebug
+> Task :capacitor-community-in-app-review:stripDebugDebugSymbols NO-SOURCE
+> Task :capacitor-community-in-app-review:copyDebugJniLibsProjectAndLocalJars
+> Task :capacitor-community-in-app-review:extractDebugAnnotations
+> Task :capacitor-community-in-app-review:extractDeepLinksForAarDebug
+> Task :capacitor-community-in-app-review:mergeDebugGeneratedProguardFiles
+> Task :capacitor-community-in-app-review:mergeDebugConsumerProguardFiles
+> Task :capacitor-community-in-app-review:prepareDebugArtProfile
+> Task :capacitor-community-in-app-review:prepareLintJarForPublish
+> Task :capacitor-community-in-app-review:mergeDebugJavaResource
+> Task :capacitor-cordova-android-plugins:checkDebugAarMetadata
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+> Task :capacitor-community-in-app-review:syncDebugLibJars
+> Task :capacitor-community-in-app-review:bundleDebugAar
+> Task :capacitor-community-in-app-review:assembleDebug
+> Task :capacitor-cordova-android-plugins:stripDebugDebugSymbols NO-SOURCE
+> Task :capacitor-cordova-android-plugins:copyDebugJniLibsProjectAndLocalJars
+> Task :capacitor-cordova-android-plugins:extractDebugAnnotations
+> Task :capacitor-cordova-android-plugins:extractDeepLinksForAarDebug
+> Task :capacitor-cordova-android-plugins:mergeDebugGeneratedProguardFiles
+> Task :capacitor-cordova-android-plugins:mergeDebugConsumerProguardFiles
+> Task :capacitor-cordova-android-plugins:prepareDebugArtProfile
+> Task :capacitor-cordova-android-plugins:prepareLintJarForPublish
+> Task :capacitor-cordova-android-plugins:mergeDebugJavaResource
+> Task :capacitor-cordova-android-plugins:syncDebugLibJars
+> Task :capacitor-splash-screen:checkDebugAarMetadata
+> Task :capacitor-cordova-android-plugins:bundleDebugAar
+> Task :capacitor-cordova-android-plugins:assembleDebug
+> Task :capacitor-splash-screen:stripDebugDebugSymbols NO-SOURCE
+> Task :capacitor-splash-screen:copyDebugJniLibsProjectAndLocalJars
+> Task :capacitor-splash-screen:extractDebugAnnotations
+> Task :capacitor-splash-screen:extractDeepLinksForAarDebug
+> Task :capacitor-splash-screen:mergeDebugGeneratedProguardFiles
+> Task :capacitor-splash-screen:mergeDebugConsumerProguardFiles
+> Task :capacitor-splash-screen:prepareDebugArtProfile
+> Task :capacitor-splash-screen:prepareLintJarForPublish
+> Task :capacitor-splash-screen:mergeDebugJavaResource
+> Task :capacitor-status-bar:checkDebugAarMetadata
+> Task :capacitor-splash-screen:syncDebugLibJars
+> Task :capacitor-splash-screen:bundleDebugAar
+> Task :capacitor-splash-screen:assembleDebug
+> Task :capacitor-status-bar:stripDebugDebugSymbols NO-SOURCE
+> Task :capacitor-status-bar:copyDebugJniLibsProjectAndLocalJars
+> Task :capacitor-status-bar:extractDebugAnnotations
+> Task :capacitor-status-bar:extractDeepLinksForAarDebug
+> Task :capacitor-status-bar:mergeDebugGeneratedProguardFiles
+> Task :capacitor-status-bar:mergeDebugConsumerProguardFiles
+> Task :capacitor-status-bar:prepareDebugArtProfile
+> Task :capacitor-status-bar:prepareLintJarForPublish
+> Task :capacitor-status-bar:mergeDebugJavaResource
+> Task :capgo-capacitor-native-biometric:checkDebugAarMetadata
+> Task :capacitor-status-bar:syncDebugLibJars
+> Task :capacitor-status-bar:bundleDebugAar
+> Task :capacitor-status-bar:assembleDebug
+> Task :capgo-capacitor-native-biometric:stripDebugDebugSymbols NO-SOURCE
+> Task :capgo-capacitor-native-biometric:copyDebugJniLibsProjectAndLocalJars
+> Task :capgo-capacitor-native-biometric:extractDebugAnnotations
+> Task :capgo-capacitor-native-biometric:extractDeepLinksForAarDebug
+> Task :capgo-capacitor-native-biometric:mergeDebugGeneratedProguardFiles
+> Task :capgo-capacitor-native-biometric:mergeDebugConsumerProguardFiles
+> Task :capgo-capacitor-native-biometric:prepareDebugArtProfile
+> Task :capgo-capacitor-native-biometric:prepareLintJarForPublish
+> Task :capgo-capacitor-native-biometric:mergeDebugJavaResource
+> Task :capgo-capacitor-native-biometric:syncDebugLibJars
+> Task :capgo-capacitor-native-biometric:bundleDebugAar
+> Task :capgo-capacitor-native-biometric:assembleDebug
+
+[Incubating] Problems report is available at: file:///home/runner/work/journeyman/journeyman/native/android/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 1m 21s
+243 actionable tasks: 243 executed
++ mkdir -p ../out
++ cp app/build/outputs/apk/debug/app-debug.apk ../out/TradeStart-test.apk
++ ls -la ../out
+total 17984
+drwxr-xr-x  2 runner runner     4096 Nov 28 18:34 .
+drwxr-xr-x 10 runner runner     4096 Nov 28 18:34 ..
+-rw-r--r--  1 runner runner 18405598 Nov 28 18:34 TradeStart-test.apk
+No signing key in secrets yet; skipping store bundle
