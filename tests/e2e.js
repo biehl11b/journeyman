@@ -1,0 +1,394 @@
+// End-to-end test: a shop and a learner use the real app against the local
+// Supabase stand-in (real database rules). Run with run_e2e.sh.
+const { chromium } = require('playwright');
+const { execFileSync } = require('child_process');
+const fs = require('fs');
+
+const BASE = 'http://localhost:8787/';
+const OTP_LOG = '/tmp/jm-otp.json';
+const SHOTS = process.env.SHOTS || '/tmp/jm-shots';
+fs.mkdirSync(SHOTS, { recursive: true });
+let passed = 0; const failed = [];
+const psql = q => execFileSync('psql', ['-h', '/tmp/jm-pg/sock', '-p', '5499', '-U', 'postgres', '-d', 'jm', '-tAq', '-c', q]).toString().trim();
+
+async function step(name, fn) {
+  try { await fn(); passed++; console.log('  pass  ' + name); }
+  catch (e) { failed.push(name); console.log('  FAIL  ' + name + '\n        ' + String(e.message).split('\n')[0]); }
+}
+function expect(cond, msg) { if (!cond) throw new Error(msg); }
+
+async function newUser(browser, name, path) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await ctx.addInitScript(() => { window.JM_CONFIG = { url: 'http://localhost:8787', key: 'sb_publishable_localtest' }; });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  const page = await ctx.newPage();
+  page.errors = [];
+  page.on('pageerror', e => page.errors.push(e.message));
+  page.on('response', async r => { if (r.url().includes('/v1/') && r.status() >= 400 && !/verify/.test(r.url())) console.log(`        [${name}] ${r.status()} ${r.request().method()} ${r.url().replace(BASE, '/').slice(0, 80)} ${(await r.text().catch(() => '')).slice(0, 140)}`); });
+  page.on('console', m => { if (m.type() === 'error' && !/fonts|ERR_FAILED|status of 4\d\d/.test(m.text())) page.errors.push(m.text()); });
+  page.who = name;
+  await page.goto(BASE + (path || ''));
+  return page;
+}
+const code = email => JSON.parse(fs.readFileSync(OTP_LOG, 'utf8'))[email];
+// Wait until the toast shows the expected message (old messages don't count).
+async function toastMatch(page, re) {
+  try { await page.waitForFunction(src => { const t = document.querySelector('#toast'); return t && !t.hidden && new RegExp(src).test(t.textContent); }, re.source, { timeout: 15000 }); }
+  catch (e) { throw new Error('expected message ' + re + ', saw: ' + await page.textContent('#toast')); }
+}
+const shot = (page, n) => page.screenshot({ path: `${SHOTS}/${n}.png`, fullPage: true });
+const settled = page => page.waitForFunction(() => !document.body.dataset.loading, null, { timeout: 20000 });
+const tab = async (page, t) => { await page.click(`.tabs [data-v=${t}]`); await page.waitForTimeout(50); await settled(page); };
+const see = async (page, text) => { await page.waitForSelector(`text=${text}`, { timeout: 15000 }); };
+async function signIn(page, email, roleBtn) {
+  await page.click(roleBtn ? `.role-card[data-v=${roleBtn}]` : '[data-act=pick][data-v=""]');
+  await page.fill('#in-email', email);
+  await page.click('#email-form button[type=submit]');
+  await page.waitForSelector('#in-code');
+  await page.fill('#in-code', code(email));
+  await page.click('#code-form button[type=submit]');
+  await page.waitForLoadState('networkidle');
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const shop = await newUser(browser, 'shop');
+  const learner = await newUser(browser, 'learner');
+
+  console.log('\nShop signs up');
+  await step('Welcome screen shows both account types', async () => {
+    expect(await shop.isVisible('.role-card[data-v=learner]') && await shop.isVisible('.role-card[data-v=shop]'), 'role cards missing');
+    await shot(shop, '01-welcome');
+  });
+  await step('Rejects a bad email address', async () => {
+    await shop.click('.role-card[data-v=shop]');
+    await shop.fill('#in-email', 'not-an-email');
+    await shop.click('#email-form button[type=submit]');
+    await toastMatch(shop, /valid email/);
+  });
+  await step('Wrong code is refused with a clear message', async () => {
+    await shop.fill('#in-email', 'dale@soundside.test');
+    await shop.click('#email-form button[type=submit]');
+    await shop.waitForSelector('#in-code');
+    await shot(shop, '02-code');
+    await shop.fill('#in-code', code('dale@soundside.test') === '000000' ? '111111' : '000000');
+    await shop.click('#code-form button[type=submit]');
+    await toastMatch(shop, /didn't work|expired/);
+  });
+  await step('Right code signs in and asks to set up the shop', async () => {
+    await shop.fill('#in-code', code('dale@soundside.test'));
+    await shop.click('#code-form button[type=submit]');
+    await see(shop, 'Set up your shop');
+  });
+  await step("Can't finish without confirming 18+", async () => {
+    await shop.fill('#ob-name', 'Dale Ladner');
+    await shop.fill('#ob-shop', 'Sound Side Heating & Air');
+    await shop.fill('#ob-town', 'Gulfport');
+    await shop.fill('#ob-phone', '(228) 555-0100');
+    await shop.click('#ob-form button[type=submit]');
+    await toastMatch(shop, /18 and older/);
+    expect(psql('select count(*) from profiles') === '0', 'profile saved without 18+');
+  });
+  await step('Shop is created, waiting for verification', async () => {
+    await shop.check('#ob-adult');
+    await shop.click('#ob-form button[type=submit]');
+    await see(shop, 'Checking your business');
+    await see(shop, 'usually within 1 business day');
+    expect(!(await shop.textContent('main')).includes("We'll call"), 'old call wording still shown');
+    await shot(shop, '03-shop-unverified');
+    expect(psql("select verified from shops where name='Sound Side Heating & Air'") === 'f', 'shop not saved unverified');
+  });
+  await step('Unverified shop sees no post form', async () => {
+    await tab(shop, 'post');
+    expect(!(await shop.isVisible('#post-form')), 'post form shown before verification');
+  });
+
+  console.log('\nJourneyman verifies the shop on the admin page');
+  const admin = await newUser(browser, 'admin', 'admin');
+  await step('Admin page asks for sign-in', async () => { await see(admin, 'Journeyman admin'); });
+  await step('Admin signs in and sees the waiting shop with lookups', async () => {
+    await admin.fill('#in-email', 'info@coastlinecode.com');
+    await admin.click('#email-form button[type=submit]');
+    await admin.waitForSelector('#in-code');
+    await admin.fill('#in-code', code('info@coastlinecode.com'));
+    await admin.click('#code-form button[type=submit]');
+    await see(admin, 'Verify shops');
+    await see(admin, 'Sound Side Heating & Air');
+    const t = await admin.textContent('main');
+    expect(t.includes('dale@soundside.test') && t.includes('(228) 555-0100'), 'owner email/phone missing');
+    expect(t.includes('Business email @soundside.test'), 'business email hint missing');
+    expect(await admin.getAttribute('a:has-text("MS Secretary of State")', 'href') === 'https://corp.sos.ms.gov/corpreporting/Corp/BusinessSearch3', 'SOS link wrong');
+    expect(await admin.getAttribute('a:has-text("Contractor license")', 'href') === 'https://search.msboc.us/ConsolidatedSearch.cfm', 'license link wrong');
+    expect((await admin.getAttribute('a:has-text("Google this shop")', 'href')).includes('Sound%20Side'), 'Google link wrong');
+    await shot(admin, '03b-admin-verify');
+  });
+  await step('Admin verifies the shop', async () => {
+    await admin.click('[data-act=shop][data-v=verified]');
+    await toastMatch(admin, /Verified/);
+    expect(psql("select verified from shops where name='Sound Side Heating & Air'") === 't', 'not verified');
+    await see(admin, 'No shops waiting');
+  });
+  console.log('\nShop posts a job');
+  await step('Verified shop posts an opening', async () => {
+    await tab(shop, 'home'); await tab(shop, 'post');
+    await shop.fill('#p-title', 'Apprentice HVAC Tech');
+    await shop.selectOption('#p-trade', 'hvac');
+    await shop.fill('#p-pay', '$16/hr');
+    await shop.fill('#p-hours', 'Full time, Mon–Fri');
+    await shop.fill('#p-teach', 'Service calls\nInstalls\nEPA 608 prep');
+    await shop.fill('#p-need', "Driver's license");
+    await shop.check('#p-gi');
+    await shot(shop, '04-post-form');
+    await shop.click('#post-form button[type=submit]');
+    await toastMatch(shop, /posted/);
+    await see(shop, 'Apprentice HVAC Tech');
+    expect(psql('select count(*) from jobs where is_open') === '1', 'job not saved');
+  });
+
+  console.log('\nLearner signs up and applies');
+  await step('Learner signs up (18+ confirmed)', async () => {
+    await signIn(learner, 'marcus@example.test', 'learner');
+    await see(learner, 'Tell shops about you');
+    await learner.fill('#ob-name', 'Marcus <img src=x onerror=alert(1)> Thomas');
+    await learner.fill('#ob-town', 'Gulfport');
+    await learner.fill('#ob-phone', '228-555-0142');
+    await learner.check('.ob-trade[value=hvac]');
+    await learner.check('#ob-lic'); await learner.check('#ob-vet');
+    await learner.fill('#ob-about', 'Helped my uncle with roofing two summers.');
+    await learner.check('#ob-adult');
+    await shot(learner, '05-learner-onboard');
+    await learner.click('#ob-form button[type=submit]');
+    await see(learner, 'Hiring near you');
+  });
+  await step('Learner sees the verified shop\'s job', async () => {
+    await see(learner, 'Apprentice HVAC Tech');
+    await shot(learner, '06-learner-home');
+  });
+  await step('GI Bill filter keeps the GI Bill job', async () => {
+    await tab(learner, 'jobs');
+    await learner.check('#vet-only');
+    await see(learner, 'Apprentice HVAC Tech');
+  });
+  await step('Learner applies', async () => {
+    await learner.click('[data-act=open-job]');
+    await shot(learner, '07-job-detail');
+    await learner.click('[data-act=apply]');
+    await toastMatch(learner, /Application sent/);
+    await see(learner, 'Withdraw application');
+  });
+
+  console.log('\nShop reviews, invites, hires and starts tracking');
+  await step('Shop sees the applicant with phone, name shown as plain text', async () => {
+    await tab(shop, 'people');
+    await shop.click('[data-act=open-person]');
+    await see(shop, '228-555-0142');
+    expect((await shop.textContent('h1')).includes('<img'), 'name not shown as text');
+    expect(await shop.$$eval('main img', x => x.length) === 0, 'injected image rendered');
+    await shot(shop, '08-applicant');
+  });
+  await step('Invite, then hire', async () => {
+    await shop.click('[data-act=app-status][data-v=invited]');
+    await toastMatch(shop, /invited/i);
+    await shop.click('[data-act=app-status][data-v=hired]');
+    await see(shop, 'Start tracking hours');
+  });
+  await step('Learner sees they were hired', async () => {
+    await tab(learner, 'home');
+    await see(learner, 'Hired');
+  });
+  await step('Shop starts hours tracking with prior hours and starter skills', async () => {
+    await shop.fill('#ap-prior', '380');
+    await shop.click('#ap-form button[type=submit]');
+    await toastMatch(shop, /Tracking started/);
+    expect(psql('select count(*) from skills') === '6', 'starter skills not added');
+  });
+
+  console.log('\nHours and skills');
+  await step('Learner can\'t log 20 hours in a day', async () => {
+    await tab(learner, 'hours');
+    await learner.fill('#lg-hrs', '20');
+    await learner.fill('#lg-what', 'Too long');
+    await learner.click('#log-form button[type=submit]');
+    await toastMatch(learner, /between 0.5 and 16/);
+  });
+  await step('A failed save keeps what the learner typed', async () => {
+    await learner.route('**/rest/v1/hour_entries', r => r.request().method() === 'POST' ? r.abort() : r.continue());
+    await learner.fill('#lg-hrs', '8');
+    await learner.fill('#lg-what', 'Kept after a failed save');
+    await learner.click('#log-form button[type=submit]');
+    await toastMatch(learner, /Can't reach Journeyman/);
+    await settled(learner);
+    expect(await learner.inputValue('#lg-what') === 'Kept after a failed save', 'typed text was lost');
+    await learner.unroute('**/rest/v1/hour_entries');
+  });
+  await step('Learner logs 8 hours, waiting on shop', async () => {
+    await learner.fill('#lg-hrs', '8');
+    await learner.fill('#lg-what', 'Service calls with Ray, two blower motors');
+    await learner.click('#log-form button[type=submit]');
+    await toastMatch(learner, /sign-off/);
+    await see(learner, 'Waiting on shop');
+    expect((await learner.textContent('main')).includes('380 / 4,000'), 'progress should not count pending hours');
+    await shot(learner, '09-learner-hours');
+  });
+  await step('Shop signs off the hours and a skill, adds a skill', async () => {
+    await tab(shop, 'sign');
+    await see(shop, 'Service calls with Ray');
+    await shot(shop, '10-shop-signoff');
+    await shop.click('[data-act=hours-status][data-v=approved]');
+    await toastMatch(shop, /signed off/i);
+    await shop.click('[data-act=skill-sign] >> nth=0');
+    const id = await shop.getAttribute('form.add-skill', 'data-ap');
+    await shop.fill('#sk-' + id, 'Braze a line set');
+    await shop.click('form.add-skill button');
+    await see(shop, 'Braze a line set');
+  });
+  await step('Learner sees 388 signed-off hours and the signed skill', async () => {
+    await tab(learner, 'home'); await tab(learner, 'hours');
+    const t = await learner.textContent('main');
+    expect(t.includes('388 / 4,000'), 'total wrong: ' + (t.match(/\d[\d,]* \/ 4,000/) || [''])[0]);
+    expect(t.includes('Signed off by Dale Ladner'), 'skill sign-off not shown');
+    expect(t.includes('Braze a line set'), 'added skill missing');
+    await shot(learner, '11-learner-signed');
+  });
+  await step('Signed-off entry has no delete button', async () => {
+    expect(await learner.$$eval('[data-act=del-hours]', x => x.length) === 0, 'delete shown on signed-off hours');
+  });
+
+  console.log('\nReport and block');
+  await step('Learner reports the job', async () => {
+    await tab(learner, 'jobs');
+    await learner.click('[data-act=open-job]');
+    await learner.click('[data-act=report]');
+    await learner.check('input[name=reason][value=unsafe]');
+    await learner.fill('#rp-details', 'Test report');
+    await shot(learner, '12-report');
+    await learner.click('#report-form button[type=submit]');
+    await toastMatch(learner, /Report sent/);
+    expect(psql("select reason from reports") === 'unsafe', 'report not saved');
+  });
+  await step('Admin sees the report and marks it reviewed', async () => {
+    await admin.reload(); await see(admin, 'Verify shops');
+    await admin.click('[data-act=tab][data-v=reports]');
+    await see(admin, 'Unsafe work or situation');
+    await see(admin, 'Test report');
+    await shot(admin, '12b-admin-report');
+    await admin.click('[data-act=report][data-v=reviewed]');
+    await toastMatch(admin, /Marked reviewed/);
+    expect(psql('select status from reports') === 'reviewed', 'report not reviewed');
+  });
+  await step('Regular user is kept out of the admin page', async () => {
+    const p2 = await learner.context().newPage();
+    await p2.goto(BASE + 'admin');
+    await p2.waitForSelector("text=isn't a Journeyman admin", { timeout: 15000 });
+    await p2.close();
+  });
+  await step('Learner blocks the shop and its jobs disappear', async () => {
+    await learner.click('[data-act=block]');
+    await see(learner, 'Block Sound Side');
+    await learner.click('[data-act=block-yes]');
+    await toastMatch(learner, /Blocked/);
+    await tab(learner, 'jobs');
+    expect(!(await learner.isVisible('text=Apprentice HVAC Tech')), 'job still visible after block');
+  });
+  await step('Blocked learner is hidden from the shop', async () => {
+    await tab(shop, 'people');
+    expect(!(await shop.isVisible('[data-act=open-person]')), 'applicant still visible after block');
+  });
+  await step('Learner unblocks from the account page', async () => {
+    await learner.click('#acct');
+    await learner.click('[data-act=unblock]');
+    await toastMatch(learner, /Unblocked/);
+    await learner.click('[data-act=close]');
+    await tab(learner, 'jobs');
+    await see(learner, 'Apprentice HVAC Tech');
+  });
+
+  console.log('\nA shop Journeyman can\'t verify');
+  const fake = await newUser(browser, 'fake-shop');
+  await step('Second shop signs up and waits', async () => {
+    await signIn(fake, 'owner@gmail.com', 'shop');
+    await fake.fill('#ob-name', 'Ray Smith'); await fake.fill('#ob-shop', 'Fly-by-Night Contractors');
+    await fake.fill('#ob-town', 'Biloxi'); await fake.fill('#ob-phone', '228-555-0199'); await fake.check('#ob-adult');
+    await fake.click('#ob-form button[type=submit]');
+    await see(fake, 'Checking your business');
+  });
+  await step('Admin sees it flagged as a personal email and marks it can\'t verify', async () => {
+    await admin.reload(); await see(admin, 'Fly-by-Night Contractors');
+    expect((await admin.textContent('main')).includes('Personal email'), 'personal email hint missing');
+    await admin.click('[data-act=shop][data-v=rejected]');
+    await toastMatch(admin, /can't verify/);
+  });
+  await step('That shop sees it couldn\'t be verified and how to fix it', async () => {
+    await tab(fake, 'home');
+    await see(fake, "We couldn't verify your business");
+    await see(fake, 'info@coastlinecode.com');
+    await shot(fake, '12c-shop-rejected');
+  });
+
+  console.log('\nAccount');
+  await step('Learner edits their phone', async () => {
+    await learner.click('#acct');
+    await learner.fill('#ac-phone', '228-555-0199');
+    await learner.click('#acct-form button[type=submit]');
+    await toastMatch(learner, /Saved/);
+    expect(psql("select phone from profiles where full_name like 'Marcus%'") === '228-555-0199', 'phone not saved');
+  });
+  await step('Sign out, then sign back in lands on home', async () => {
+    await learner.click('[data-act=sign-out]');
+    await see(learner, 'Hire the next one');
+    await signIn(learner, 'marcus@example.test', null);
+    await see(learner, 'Hey Marcus');
+  });
+  await step('Expired session refreshes on its own', async () => {
+    await learner.evaluate(() => { const s = JSON.parse(localStorage.getItem('jm.session')); s.expires_at = 1; localStorage.setItem('jm.session', JSON.stringify(s)); });
+    await learner.reload(); await learner.waitForLoadState('networkidle');
+    await see(learner, 'Hey Marcus');
+  });
+  await step('Offline shows a clear message', async () => {
+    await learner.route('**/rest/v1/**', r => r.abort());
+    await tab(learner, 'jobs');
+    await see(learner, "Can't reach Journeyman");
+    await learner.unroute('**/rest/v1/**');
+    await learner.click('[data-act=retry]');
+    await see(learner, 'Paid openings');
+  });
+  await step('Shop closes the job; learner no longer sees it in openings', async () => {
+    await tab(shop, 'post');
+    await shop.click('[data-act=toggle-job]');
+    await toastMatch(shop, /closed/i);
+    await tab(learner, 'home'); await tab(learner, 'jobs');
+    expect(!(await learner.isVisible('[data-act=open-job]')), 'closed job still in openings');
+  });
+  await step('Delete needs DELETE typed first', async () => {
+    await learner.click('#acct');
+    await learner.click('[data-act=delete-start]');
+    expect(await learner.isDisabled('#del-btn'), 'delete enabled before typing');
+    await learner.fill('#del-confirm', 'delete');
+    expect(!(await learner.isDisabled('#del-btn')), 'delete not enabled after typing');
+    await shot(learner, '13-delete');
+  });
+  await step('Learner deletes account; everything of theirs is gone', async () => {
+    await learner.click('#del-btn');
+    await see(learner, 'Hire the next one');
+    expect(psql("select count(*) from auth.users where email='marcus@example.test'") === '0', 'login still exists');
+    expect(psql("select count(*) from profiles where role='learner'") === '0', 'profile still exists');
+    expect(psql('select count(*) from hour_entries') === '0', 'hours still exist');
+    expect(psql('select count(*) from applications') === '0', 'applications still exist');
+  });
+  await step('Shop deletes account; shop and jobs are gone', async () => {
+    await shop.click('#acct');
+    await shop.click('[data-act=delete-start]');
+    await shop.fill('#del-confirm', 'DELETE');
+    await shop.click('#del-btn');
+    await see(shop, 'Hire the next one');
+    expect(psql("select count(*) from shops where name='Sound Side Heating & Air'") + psql('select count(*) from jobs') === '00', 'shop data left behind');
+  });
+  await step('No script errors on either side', async () => {
+    const errs = shop.errors.concat(learner.errors, admin.errors, fake.errors);
+    expect(errs.length === 0, errs.join(' | '));
+  });
+
+  await browser.close();
+  console.log(`\n${passed} passed, ${failed.length} failed`);
+  process.exit(failed.length ? 1 : 0);
+})();

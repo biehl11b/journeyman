@@ -1,0 +1,18 @@
+/* additions for the live app */
+.acct{border:0;background:rgba(255,255,255,.08);color:var(--bar-ink);width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.acct svg{width:22px;height:22px}
+a.link{text-decoration:none}
+a.link:hover{text-decoration:underline}
+.code{font-family:var(--f-mono);font-size:28px !important;letter-spacing:.4em;text-align:center}
+.danger{color:#B3261E !important}
+.danger-fill{background:#B3261E;color:#fff}
+.sel{user-select:all;-webkit-user-select:all}
+.opt.row{display:flex;align-items:center;gap:10px;cursor:pointer}
+.add-skill{margin-top:4px}
+.add-skill input{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
+input[type=date]{min-height:44px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .danger{color:#FF8A80 !important}}
+:root[data-theme="dark"] .danger{color:#FF8A80 !important}
+
+.h1,.h2,h3,b{overflow-wrap:anywhere}
+a.btn{text-decoration:none}

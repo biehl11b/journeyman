@@ -1,0 +1,107 @@
+'use strict';
+/* Journeyman shared core: settings, storage and the Supabase connector.
+   Used by the app (app.js) and the admin page (admin.js).
+   Journeyman: Gulf Coast trade apprenticeships.
+   One file of app logic. Talks to Supabase directly with fetch (no library).
+   Every permission is enforced by the database rules; the app only hides
+   buttons that would be refused anyway. */
+
+const CFG = Object.assign({
+  url: 'https://lkephslogarnrmfkkiry.supabase.co',
+  key: 'sb_publishable_9SZxAuGkjOlJqWWnSmpsKA_rM1DWEgq',
+  support: 'info@coastlinecode.com',
+  privacyUrl: 'https://coastlinecode.com/journeyman/privacy',
+  termsUrl: 'https://coastlinecode.com/journeyman/terms'
+}, window.JM_CONFIG || {});
+
+/* ---------------- storage (wrapped: can throw in private windows) ------- */
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
+};
+
+/* ---------------- Supabase connector ------------------------------------ */
+class ApiError extends Error {
+  constructor(status, body) {
+    super((body && (body.msg || body.message || body.error_description || body.error)) || ('Request failed (' + status + ')'));
+    this.status = status; this.body = body;
+    this.code = body && (body.error_code || body.code);
+  }
+}
+const api = {
+  session: store.get('jm.session'),
+  async call(url, opts) {
+    let r;
+    try { r = await fetch(url, opts); }
+    catch (e) { const err = new ApiError(0, { message: 'offline' }); err.offline = true; throw err; }
+    const text = await r.text();
+    let body = null; try { body = text ? JSON.parse(text) : null; } catch (e) { body = { message: text }; }
+    if (!r.ok) throw new ApiError(r.status, body);
+    return body;
+  },
+  auth(path, body, token) {
+    const h = { apikey: CFG.key, 'Content-Type': 'application/json' };
+    if (token) h.Authorization = 'Bearer ' + token;
+    return this.call(CFG.url + '/auth/v1/' + path, { method: 'POST', headers: h, body: JSON.stringify(body || {}) });
+  },
+  sendCode(email) { return this.auth('otp', { email, create_user: true }); },
+  async verify(email, token) { this.save(await this.auth('verify', { type: 'email', email, token })); },
+  save(s) {
+    this.session = {
+      access_token: s.access_token, refresh_token: s.refresh_token,
+      expires_at: s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600),
+      user: { id: s.user.id, email: s.user.email }
+    };
+    store.set('jm.session', this.session);
+  },
+  async token() {
+    if (!this.session) return null;
+    if (this.session.expires_at - 60 < Date.now() / 1000) {
+      try { this.save(await this.auth('token?grant_type=refresh_token', { refresh_token: this.session.refresh_token })); }
+      catch (e) { if (e.offline) throw e; this.clear(); const err = new ApiError(401, { message: 'signed-out' }); err.signedOut = true; throw err; }
+    }
+    return this.session.access_token;
+  },
+  clear() { this.session = null; store.del('jm.session'); },
+  async signOut() {
+    const t = this.session && this.session.access_token;
+    this.clear();
+    if (t) { try { await this.auth('logout', {}, t); } catch (e) { /* already signed out locally */ } }
+  },
+  async rest(method, path, body) {
+    const t = await this.token();
+    return this.call(CFG.url + '/rest/v1/' + path, {
+      method,
+      headers: { apikey: CFG.key, Authorization: 'Bearer ' + (t || CFG.key), 'Content-Type': 'application/json', Prefer: 'return=representation' },
+      body: body === undefined ? undefined : JSON.stringify(body)
+    });
+  },
+  get(path) { return this.rest('GET', path); },
+  insert(table, row) { return this.rest('POST', table, row); },
+  update(path, patch) { return this.rest('PATCH', path, patch); },
+  remove(path) { return this.rest('DELETE', path); },
+  rpc(fn, args) { return this.rest('POST', 'rpc/' + fn, args || {}); }
+};
+const enc = encodeURIComponent;
+const inList = ids => 'in.(' + ids.map(enc).join(',') + ')';
+
+function friendly(e) {
+  if (!e) return 'Something went wrong. Please try again.';
+  if (e.offline) return 'Can\'t reach Journeyman. Check your connection and try again.';
+  if (e.signedOut) return 'Please sign in again.';
+  const m = String(e.message || '');
+  if (e.status === 429 || /rate limit|too many/i.test(m)) return 'Too many tries. Wait a minute, then try again.';
+  if (/otp|token has expired|invalid.*token|expired/i.test(m) || e.code === 'otp_expired') return 'That code didn\'t work or has expired. Check it, or send a new one.';
+  if (/email.*invalid|invalid.*email/i.test(m)) return 'That email address doesn\'t look right.';
+  if (/duplicate key.*applications/i.test(m)) return 'You already applied to this job.';
+  if (/duplicate key.*blocks/i.test(m)) return 'You already blocked this account.';
+  if (/duplicate key.*apprenticeships/i.test(m)) return 'Hours tracking is already set up for this person.';
+  if (/row-level security|permission denied/i.test(m)) return 'That isn\'t allowed for your account.';
+  if (/check constraint.*hours/i.test(m)) return 'Hours must be more than 0 and no more than 16 in a day.';
+  if (/check constraint.*work_date/i.test(m)) return 'That date can\'t be in the future.';
+  if (/check constraint/i.test(m)) return 'Something in the form is too long or missing. Check it and try again.';
+  if (/^(Learners|Shops|Only the shop|Signed-off hours|Not allowed)/.test(m)) return m + '.';
+  return 'Something went wrong. Please try again.';
+}
+
