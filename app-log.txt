@@ -1,0 +1,106 @@
+11-28 18:36:16.656   521   552 I ActivityManager: Start proc 2603:com.android.chrome/u0a150 for service {com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabsConnectionService}
+11-28 18:36:17.164   521   550 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderSearch} won't be persisted.
+11-28 18:36:17.164   521   550 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderDino} won't be persisted.
+11-28 18:36:17.164   521   550 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.searchwidget.SearchWidgetProvider} won't be persisted.
+11-28 18:36:17.253   521   552 I ActivityManager: Start proc 2703:com.google.android.webview:webview_service/u0a134 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+11-28 18:36:17.564   521   550 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderSearch} won't be persisted.
+11-28 18:36:17.564   521   550 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderDino} won't be persisted.
+11-28 18:36:17.564   521   550 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.searchwidget.SearchWidgetProvider} won't be persisted.
+11-28 18:36:17.655   521   550 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderSearch} won't be persisted.
+11-28 18:36:17.655   521   550 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderDino} won't be persisted.
+11-28 18:36:17.655   521   550 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.searchwidget.SearchWidgetProvider} won't be persisted.
+11-28 18:36:17.713   521   550 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderSearch} won't be persisted.
+11-28 18:36:17.713   521   550 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderDino} won't be persisted.
+11-28 18:36:17.713   521   550 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.searchwidget.SearchWidgetProvider} won't be persisted.
+11-28 18:36:18.199  2355  2801 W chromium: [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
+11-28 18:36:18.291   521   552 I ActivityManager: Start proc 2854:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {com.coastlinecode.tradestart/org.chromium.content.app.SandboxedProcessService0:0}
+11-28 18:36:18.360  2854  2854 I cr_WebViewApkApp: Launched version=113.0.5672.136 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+11-28 18:36:18.710  2355  2355 D Capacitor: Starting BridgeActivity
+11-28 18:36:18.749  2355  2355 D Capacitor: Registering plugin instance: CapacitorCookies
+11-28 18:36:18.756  2355  2355 D Capacitor: Registering plugin instance: WebView
+11-28 18:36:18.759  2355  2355 D Capacitor: Registering plugin instance: CapacitorHttp
+11-28 18:36:18.760  2355  2355 D Capacitor: Registering plugin instance: SystemBars
+11-28 18:36:18.766  2355  2355 D Capacitor: Registering plugin instance: InAppReview
+11-28 18:36:18.767  2355  2355 D Capacitor: Registering plugin instance: App
+11-28 18:36:18.769  2355  2355 D Capacitor: Registering plugin instance: SplashScreen
+11-28 18:36:18.776  2355  2355 D Capacitor: Registering plugin instance: StatusBar
+11-28 18:36:18.859  2355  2355 V Capacitor/StatusBarPlugin: Notifying listeners for event statusBarOverlayChanged
+11-28 18:36:18.859  2355  2355 D Capacitor/StatusBarPlugin: No listeners found for event statusBarOverlayChanged
+11-28 18:36:18.860  2355  2355 V Capacitor/StatusBarPlugin: Notifying listeners for event statusBarOverlayChanged
+11-28 18:36:18.860  2355  2355 D Capacitor/StatusBarPlugin: No listeners found for event statusBarOverlayChanged
+11-28 18:36:18.861  2355  2355 D Capacitor: Registering plugin instance: NativeBiometric
+11-28 18:36:18.912  2355  2355 W Capacitor: Unable to read file at path public/plugins
+11-28 18:36:18.929  2355  2355 D Capacitor: Loading app at https://localhost
+11-28 18:36:18.970  2355  2355 D Capacitor: App started
+11-28 18:36:18.984  2355  2355 D Capacitor/AppPlugin: Firing change: true
+11-28 18:36:18.984  2355  2355 V Capacitor/AppPlugin: Notifying listeners for event appStateChange
+11-28 18:36:18.984  2355  2355 D Capacitor/AppPlugin: No listeners found for event appStateChange
+11-28 18:36:19.039  2355  2355 V Capacitor/NativeBiometric: Notifying listeners for event biometryChange
+11-28 18:36:19.039  2355  2355 D Capacitor/NativeBiometric: No listeners found for event biometryChange
+11-28 18:36:19.039  2355  2355 D Capacitor: App resumed
+11-28 18:36:19.114  2355  2801 D Capacitor: Handling local request: https://localhost/
+11-28 18:36:19.165   521   787 W JobServiceContext: Sending onNetworkChanged for a job that isn't started. JobStatus{8f0c422 #u0a134/110 com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService u=0 s=10134 NET READY}
+11-28 18:36:19.176  2355  2355 V Capacitor/AppPlugin: Notifying listeners for event pause
+11-28 18:36:19.176  2355  2355 D Capacitor/AppPlugin: No listeners found for event pause
+11-28 18:36:19.176  2355  2355 D Capacitor: App paused
+11-28 18:36:19.185   521   552 I ActivityManager: Start proc 3022:com.google.android.webview:webview_apk/u0a134 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
+11-28 18:36:19.294  2355  2355 D Capacitor/AppPlugin: Firing change: false
+11-28 18:36:19.294  2355  2355 V Capacitor/AppPlugin: Notifying listeners for event appStateChange
+11-28 18:36:19.294  2355  2355 D Capacitor/AppPlugin: No listeners found for event appStateChange
+11-28 18:36:19.294  2355  2355 D Capacitor: App stopped
+11-28 18:36:19.295  2355  2355 D Capacitor: Saving instance state!
+11-28 18:36:19.298  2355  2355 D Capacitor: App destroyed
+11-28 18:36:19.413  2355  2355 D Capacitor: Starting BridgeActivity
+11-28 18:36:19.438  2355  2355 D Capacitor: Registering plugin instance: CapacitorCookies
+11-28 18:36:19.441  2355  2355 D Capacitor: Registering plugin instance: WebView
+11-28 18:36:19.443  2355  2355 D Capacitor: Registering plugin instance: CapacitorHttp
+11-28 18:36:19.444  2355  2355 D Capacitor: Registering plugin instance: SystemBars
+11-28 18:36:19.445  2355  2355 D Capacitor: Registering plugin instance: InAppReview
+11-28 18:36:19.448  2355  2355 D Capacitor: Registering plugin instance: App
+11-28 18:36:19.449  2355  2355 D Capacitor: Registering plugin instance: SplashScreen
+11-28 18:36:19.450  2355  2355 D Capacitor: Registering plugin instance: StatusBar
+11-28 18:36:19.461  2355  2355 V Capacitor/StatusBarPlugin: Notifying listeners for event statusBarOverlayChanged
+11-28 18:36:19.462  2355  2355 D Capacitor/StatusBarPlugin: No listeners found for event statusBarOverlayChanged
+11-28 18:36:19.468  2355  2355 V Capacitor/StatusBarPlugin: Notifying listeners for event statusBarOverlayChanged
+11-28 18:36:19.468  2355  2355 D Capacitor/StatusBarPlugin: No listeners found for event statusBarOverlayChanged
+11-28 18:36:19.469  2355  2355 D Capacitor: Registering plugin instance: NativeBiometric
+11-28 18:36:19.511  2355  2355 W Capacitor: Unable to read file at path public/plugins
+11-28 18:36:19.513  2355  2355 D Capacitor: Loading app at https://localhost
+11-28 18:36:19.519  2355  2801 D Capacitor: Handling local request: https://localhost/
+11-28 18:36:19.525  2355  2355 D Capacitor: App started
+11-28 18:36:19.527  2355  2355 D Capacitor/AppPlugin: Firing change: true
+11-28 18:36:19.534  2355  2355 V Capacitor/AppPlugin: Notifying listeners for event appStateChange
+11-28 18:36:19.534  2355  2355 D Capacitor/AppPlugin: No listeners found for event appStateChange
+11-28 18:36:19.544  2355  2355 V Capacitor/NativeBiometric: Notifying listeners for event biometryChange
+11-28 18:36:19.544  2355  2355 D Capacitor/NativeBiometric: No listeners found for event biometryChange
+11-28 18:36:19.544  2355  2355 D Capacitor: App resumed
+11-28 18:36:19.617  2355  2355 W cr_AwContents: 	at org.chromium.android_webview.AwContents.m(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:10)
+11-28 18:36:19.617  2355  2355 W cr_AwContents: 	at org.chromium.android_webview.AwContents.h(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:2)
+11-28 18:36:19.617  2355  2355 W cr_AwContents: 	at com.android.webview.chromium.WebViewChromium.evaluateJavaScript(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:37)
+11-28 18:36:19.641  2355  2355 W cr_AwContents: 	at org.chromium.android_webview.AwContents.m(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:10)
+11-28 18:36:19.641  2355  2355 W cr_AwContents: 	at org.chromium.android_webview.AwContents.h(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:2)
+11-28 18:36:19.641  2355  2355 W cr_AwContents: 	at com.android.webview.chromium.WebViewChromium.evaluateJavaScript(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:37)
+11-28 18:36:19.893  2355  2355 E Capacitor/Console: File:  - Line 6 - Msg: Error injecting safe area CSS: TypeError: Cannot read properties of null (reading 'style')
+11-28 18:36:19.893  2355  2355 E Capacitor/Console: File:  - Line 6 - Msg: Error injecting safe area CSS: TypeError: Cannot read properties of null (reading 'style')
+11-28 18:36:19.940  2355  2801 D Capacitor: Handling local request: https://localhost/vendor/fonts/fonts.css
+11-28 18:36:19.950  2355  2816 D Capacitor: Handling local request: https://localhost/vendor/capacitor.js
+11-28 18:36:20.221  2355  2355 I Capacitor/Console: File:  - Line 349 - Msg: [object Object]
+11-28 18:36:20.228  2355  2355 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 94961734, pluginId: StatusBar, methodName: setStyle
+11-28 18:36:20.237  2355  2355 V Capacitor: callback: 94961734, pluginId: StatusBar, methodName: setStyle, methodData: {"style":"LIGHT"}
+11-28 18:36:20.239  2355  2355 I Capacitor/Console: File:  - Line 349 - Msg: [object Object]
+11-28 18:36:20.242  2355  2355 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 94961735, pluginId: NativeBiometric, methodName: isAvailable
+11-28 18:36:20.242  2355  2355 V Capacitor: callback: 94961735, pluginId: NativeBiometric, methodName: isAvailable, methodData: {}
+11-28 18:36:20.270  2355  2816 D Capacitor: Handling local request: https://localhost/vendor/fonts/f2.woff2
+11-28 18:36:20.271  2355  2801 D Capacitor: Handling local request: https://localhost/vendor/fonts/f8.woff2
+11-28 18:36:20.298  2854  3032 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+11-28 18:36:20.298  2854  3032 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+11-28 18:36:20.327  2854  3032 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+11-28 18:36:20.328  2854  3032 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+11-28 18:36:20.339  2355  2355 I Capacitor/Console: File:  - Line 333 - Msg: undefined
+11-28 18:36:20.341  2355  2801 D Capacitor: Handling local request: https://localhost/favicon.ico
+11-28 18:36:20.351  2355  2355 I Capacitor/Console: File:  - Line 333 - Msg: {"biometryType":6,"deviceIsSecure":false,"strongBiometryIsAvailable":false,"errorCode":3,"isAvailable":false,"authenticationStrength":0}
+11-28 18:36:20.421  2355  2355 I Capacitor/Console: File:  - Line 349 - Msg: [object Object]
+11-28 18:36:20.422  2355  2355 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 94961736, pluginId: SplashScreen, methodName: hide
+11-28 18:36:20.422  2355  2355 V Capacitor: callback: 94961736, pluginId: SplashScreen, methodName: hide, methodData: {}
+11-28 18:36:20.423  2355  2355 I Capacitor/Console: File:  - Line 333 - Msg: undefined
+11-28 18:36:22.231  3022  3281 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:48)
