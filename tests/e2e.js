@@ -75,6 +75,24 @@ async function signIn(page, email, roleBtn) {
     await shop.click('#code-form button[type=submit]');
     await toastMatch(shop, /didn't work|expired/);
   });
+  await step('Asking for a code again right away goes to the code screen, not an error', async () => {
+    const first = code('dale@soundside.test');
+    await shop.click('[data-act=to-email]');
+    await shop.fill('#in-email', 'dale@soundside.test');
+    await shop.click('#email-form button[type=submit]');
+    await shop.waitForSelector('#in-code');
+    await toastMatch(shop, /just sent you a code/);
+    expect(await shop.isDisabled('#resend'), 'resend should wait out the timer');
+    // Same thing from a phone that doesn't remember the first request: the server says slow down.
+    await shop.click('[data-act=to-email]');
+    await shop.evaluate(() => localStorage.removeItem('jm.sent'));
+    await shop.fill('#in-email', 'dale@soundside.test');
+    await shop.click('#email-form button[type=submit]');
+    await shop.waitForSelector('#in-code');
+    await toastMatch(shop, /less than a minute ago/);
+    expect(!(await shop.textContent('#toast')).includes('Too many'), 'still shows the lockout message');
+    expect(code('dale@soundside.test') === first, 'a second code was sent');
+  });
   await step('Right code signs in and asks to set up the shop', async () => {
     await shop.fill('#in-code', code('dale@soundside.test'));
     await shop.click('#code-form button[type=submit]');
@@ -379,7 +397,19 @@ async function signIn(page, email, roleBtn) {
   await step('Sign out, then sign back in lands on home', async () => {
     await learner.click('[data-act=sign-out]');
     await see(learner, 'Hire the next one');
-    await signIn(learner, 'marcus@example.test', null);
+    // Signing back in within a minute of the last code: the server asks us to wait,
+    // the app says so and the timer lets them send a fresh code.
+    await learner.click('[data-act=pick][data-v=""]');
+    await learner.fill('#in-email', 'marcus@example.test');
+    await learner.click('#email-form button[type=submit]');
+    await learner.waitForSelector('#in-code');
+    if (await learner.isDisabled('#resend')) {
+      await learner.waitForSelector('#resend:not([disabled])', { timeout: 70000 });
+      await learner.click('#resend');
+      await toastMatch(learner, /New code sent/);
+    }
+    await learner.fill('#in-code', code('marcus@example.test'));
+    await learner.click('#code-form button[type=submit]');
     await see(learner, 'Hey Marcus');
   });
   await step('Expired session refreshes on its own', async () => {

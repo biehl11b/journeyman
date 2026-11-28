@@ -90,7 +90,7 @@ function reportCard(r) {
   return `<article class="card stack" data-report="${esc(r.id)}">
     <div class="between"><b>${esc(REASON[r.reason] || r.reason)}</b>${r.status === 'open' ? '<span class="chip hot">Open</span>' : '<span class="chip ok">Reviewed</span>'}</div>
     <p class="small muted">${when(r.created_at)} · from ${esc(r.reporter_name)} <span class="sel">${esc(r.reporter_email)}</span></p>
-    ${about ? `<p class="small">${about}</p>` : ''}${person ? `<p class="small">${person}</p>` : ''}
+    ${about ? `<p class="small">${about}</p>` : ''}${person ? `<p class="small">${person}</p>` : ''}${!about && !person ? '<p class="small muted">The reported account or job has since been deleted.</p>' : ''}
     ${r.details ? `<p class="note">${esc(r.details)}</p>` : ''}
     <div class="row wrap">
       ${r.job_id && r.job_open ? `<button type="button" class="btn ghost sm" data-act="close-job" data-id="${esc(r.job_id)}">Take the job down</button>` : ''}
@@ -146,7 +146,7 @@ document.addEventListener('click', async e => {
   if (a === 'retry') { A.error = null; A.view = 'boot'; render(); load(); return; }
   if (a === 'to-email') { A.view = 'email'; render(); return; }
   if (a === 'sign-out') { await api.signOut(); A.view = 'email'; render(); return; }
-  if (a === 'resend') { try { await api.sendCode(A.email); A.resendAt = Date.now() + 60000; toast('New code sent'); } catch (err) { toast(friendly(err)); } render(); return; }
+  if (a === 'resend') { try { const r = await api.requestCode(A.email, true); A.resendAt = (r.status === 'sent' ? r.at : Date.now()) + 60000; toast(r.status === 'sent' ? 'New code sent' : 'Wait a minute before asking for another code. The last one still works.'); } catch (err) { toast(friendly(err)); } render(); return; }
   if (a === 'copy') {
     try { await navigator.clipboard.writeText(v); toast('Copied'); }
     catch (err) { toast('Copy didn\'t work here. Select the text instead.'); }
@@ -163,7 +163,7 @@ document.addEventListener('submit', async e => {
     const email = val('in-email').toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { toast('Enter a valid email address'); return; }
     A.busy = true; render();
-    try { await api.sendCode(email); A.email = email; A.resendAt = Date.now() + 60000; A.view = 'code'; } catch (err) { toast(friendly(err)); }
+    try { const r = await api.requestCode(email); A.email = email; A.resendAt = Math.max(r.at + 60000, Date.now() + (r.status === 'limited' ? 60000 : 0)); A.view = 'code'; if (r.status !== 'sent') setTimeout(() => toast({ recent: 'We just sent you a code. Check your email.', limited: 'A code was sent less than a minute ago. Use it if you haven\'t yet, or tap Send a new code when the timer ends.' }[r.status]), 0); } catch (err) { toast(friendly(err)); }
     A.busy = false; render();
     const i = $('#in-code'); if (i) i.focus();
     return;

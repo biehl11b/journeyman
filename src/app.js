@@ -662,7 +662,7 @@ document.addEventListener('click', async e => {
     case 'to-email': go(() => { S.view = 'email'; }); return;
     case 'resend':
       S.busy = true;
-      try { await api.sendCode(S.email); S.resendAt = Date.now() + 60000; toast('New code sent'); } catch (err) { fail(err); }
+      try { const r = await api.requestCode(S.email, true); S.resendAt = (r.status === 'sent' ? r.at : Date.now()) + 60000; toast(r.status === 'sent' ? 'New code sent' : 'Wait a minute before asking for another code. The last one still works.'); } catch (err) { fail(err); }
       S.busy = false; render(); tickResend(); return;
     case 'ob-role': S.pickRole = v; render(); return;
     case 'retry': S.view = 'boot'; render(); refresh(); return;
@@ -717,7 +717,7 @@ document.addEventListener('submit', async e => {
     const email = val('in-email').toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { toast('Enter a valid email address'); return; }
     S.busy = true; render();
-    try { await api.sendCode(email); S.email = email; S.resendAt = Date.now() + 60000; S.view = 'code'; }
+    try { const r = await api.requestCode(email); S.email = email; S.resendAt = Math.max(r.at + 60000, Date.now() + (r.status === 'limited' ? 60000 : 0)); S.view = 'code'; if (r.status !== 'sent') setTimeout(() => toast({ recent: 'We just sent you a code. Check your email.', limited: 'A code was sent less than a minute ago. Use it if you haven\'t yet, or tap Send a new code when the timer ends.' }[r.status]), 0); }
     catch (err) { fail(err); }
     S.busy = false; render(); tickResend();
     if (S.view === 'code') { const i = $('#in-code'); if (i) i.focus(); }

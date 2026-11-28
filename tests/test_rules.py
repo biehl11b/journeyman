@@ -182,6 +182,8 @@ check("Can't file a report as someone else", "L1", f"insert into reports(reporte
 check("Reporter sees only their own report", "L1", count("select 1 from reports"), "1")
 check("Reported shop can't read reports", "shopA", count("select 1 from reports"), "0")
 check("Nobody can delete a report", "L1", "delete from reports", "fail")
+check("A report has to name a person or a job", "L3", "insert into reports(reporter_id,reason) values (auth.uid(),'other')", "fail")
+check("Learner reports the shop owner as a person", "L3", f"insert into reports(reporter_id,target_user_id,reason) values (auth.uid(),'{U['shopA']}','harassment')", "ok")
 check("Shop blocks a learner", "shopA", f"insert into blocks(blocker_id,blocked_id) values (auth.uid(),'{U['L3']}')", "ok")
 check("Blocked learner's profile is hidden from shop", "shopA", count(f"select 1 from profiles where id='{U['L3']}'"), "0")
 check("Blocked learner's application is hidden", "shopA", count(f"select 1 from applications where learner_id='{U['L3']}'"), "0")
@@ -217,11 +219,11 @@ check("Rejected shop still can't post", "shopB",
 check("Rejected shop sees its own status", "shopB", "select rejected from shops where owner_id=auth.uid()", "t")
 check("Regular user can't read reports through admin tools", "L3", "select admin_reports()", "fail")
 check("Admin sees the report with names", "admin",
-      "select admin_reports()->0->>'reason' || '/' || (admin_reports()->0->>'reporter_name')", "scam/Marcus T.")
+      "select e->>'reason' || '/' || (e->>'reporter_name') from json_array_elements(admin_reports()) e where e->>'reason'='scam'", "scam/Marcus T.")
 report_id = ids("reports")[0]
 check("Admin marks the report reviewed", "admin",
       f"select admin_set_report_status('{report_id}', 'reviewed')", "ok")
-check("Report shows as reviewed", None, "select status from reports", "reviewed")
+check("Report shows as reviewed", None, f"select status from reports where id='{report_id}'", "reviewed")
 check("Regular user can't close jobs through admin tools", "L1", f"select admin_close_job('{job}')", "fail")
 check("Admin takes down a reported job", "admin", f"select admin_close_job('{job}')", "ok")
 check("Taken-down job is closed", None, f"select is_open from jobs where id='{job}'", "f")
@@ -250,6 +252,7 @@ check("Still can't mark own shop verified", "shopA", "update shops set verified=
 
 check("Shop owner deletes account, shop and jobs go too", "shopA", "select delete_my_account()", "ok")
 check("Shop's jobs are gone", None, count("select 1 from jobs"), "0")
+check("A report about the deleted shop stays on record", None, count("select 1 from reports where reason='harassment' and target_user_id is null"), "1")
 
 print("\nWhat the app can call directly")
 check("Only 'delete my account' and the admin-checked tools are callable from the app", None,

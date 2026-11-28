@@ -106,8 +106,9 @@ create table public.reports (
   reason         text not null check (reason in ('scam','harassment','unsafe','offensive','fake','other')),
   details        text check (char_length(details) <= 1000),
   status         text not null default 'open' check (status in ('open','reviewed','closed')),
-  created_at     timestamptz not null default now(),
-  check (target_user_id is not null or job_id is not null)
+  created_at     timestamptz not null default now()
+  -- A report must name a person or a job when filed (see the insert policy);
+  -- it stays on record if that account or job is later deleted.
 );
 
 -- Block a person (Apple guideline 1.2). Either side blocking hides both ways.
@@ -392,7 +393,8 @@ create policy "shop removes skills"
 -- reports: anyone signed in can file; only TradeStart staff read them.
 create policy "file a report"
   on public.reports for insert to authenticated
-  with check (reporter_id = auth.uid() and status = 'open');
+  with check (reporter_id = auth.uid() and status = 'open'
+              and (target_user_id is not null or job_id is not null));
 create policy "see my own reports"
   on public.reports for select to authenticated
   using (reporter_id = auth.uid());

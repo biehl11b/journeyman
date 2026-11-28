@@ -46,7 +46,24 @@ const api = {
     return this.call(CFG.url + '/auth/v1/' + path, { method: 'POST', headers: h, body: JSON.stringify(body || {}) });
   },
   sendCode(email) { return this.auth('otp', { email, create_user: true }); },
-  async verify(email, token) { this.save(await this.auth('verify', { type: 'email', email, token })); },
+  // Ask for a sign-in code without tripping the email limits: if a code went
+  // to this address in the last minute, reuse it; if the server says "slow
+  // down", the earlier code is still good, so send them to the code screen.
+  async requestCode(email, force) {
+    const sent = store.get('jm.sent') || {};
+    const last = sent[email] || 0;
+    if (!force && Date.now() - last < 60000) return { status: 'recent', at: last };
+    try { await this.sendCode(email); }
+    catch (e) { if (e.status === 429 || /rate limit|too many|seconds/i.test(String(e.message || ''))) return { status: 'limited', at: last || Date.now() }; throw e; }
+    sent[email] = Date.now();
+    Object.keys(sent).forEach(k => { if (Date.now() - sent[k] > 3600000) delete sent[k]; });
+    store.set('jm.sent', sent);
+    return { status: 'sent', at: sent[email] };
+  },
+  async verify(email, token) {
+    this.save(await this.auth('verify', { type: 'email', email, token }));
+    const sent = store.get('jm.sent') || {}; delete sent[email]; store.set('jm.sent', sent);   // that code is used up
+  },
   save(s) {
     this.session = {
       access_token: s.access_token, refresh_token: s.refresh_token,
@@ -91,7 +108,7 @@ function friendly(e) {
   if (e.offline) return 'Can\'t reach TradeStart. Check your connection and try again.';
   if (e.signedOut) return 'Please sign in again.';
   const m = String(e.message || '');
-  if (e.status === 429 || /rate limit|too many/i.test(m)) return 'Too many tries. Wait a minute, then try again.';
+  if (e.status === 429 || /rate limit|too many/i.test(m)) return 'Too many tries in a row. Wait a few minutes, then try again.';
   if (/otp|token has expired|invalid.*token|expired/i.test(m) || e.code === 'otp_expired') return 'That code didn\'t work or has expired. Check it, or send a new one.';
   if (/email.*invalid|invalid.*email/i.test(m)) return 'That email address doesn\'t look right.';
   if (/duplicate key.*applications/i.test(m)) return 'You already applied to this job.';

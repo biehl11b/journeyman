@@ -17,6 +17,8 @@ DB = os.environ.get('PGDB', 'jm')
 DIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app', 'dist')
 SECRET = b'local-test-secret'
 OTP_LOG = os.environ.get('OTP_LOG', '/tmp/jm-otp.json')
+OTP_FREQ = float(os.environ.get('OTP_FREQ', '60'))
+last_sent = {}
 ACCESS_TTL = int(os.environ.get('ACCESS_TTL', '3600'))
 PSQL = ['psql', '-h', SOCK, '-p', '5499', '-U', 'postgres', '-d', DB, '-tAq', '-v', 'ON_ERROR_STOP=1']
 
@@ -168,6 +170,10 @@ class H(BaseHTTPRequestHandler):
             email = str(b.get('email', '')).strip().lower()
             if not re.match(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$', email):
                 return self.send(400, {'code': 400, 'error_code': 'validation_failed', 'msg': 'Unable to validate email address: invalid format'})
+            # Like Supabase: one code per email per OTP_FREQ seconds (60 there).
+            if time.time() - last_sent.get(email, 0) < OTP_FREQ:
+                return self.send(429, {'code': 429, 'error_code': 'over_email_send_rate_limit', 'msg': 'For security purposes, you can only request this after 59 seconds.'})
+            last_sent[email] = time.time()
             code = f'{int.from_bytes(os.urandom(3), "big") % 1000000:06d}'
             codes[email] = (code, time.time() + 600)
             log = {}
