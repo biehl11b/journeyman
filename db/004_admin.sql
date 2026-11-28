@@ -1,4 +1,4 @@
--- Journeyman admin tools (shop verification and reports).
+-- TradeStart admin tools (shop verification and reports).
 -- Admins are listed by email. They sign in with the same emailed code as
 -- everyone else, so only someone who can read that inbox gets in.
 
@@ -6,7 +6,7 @@ create table if not exists private.admins (email text primary key);
 revoke all on private.admins from public, anon, authenticated;
 insert into private.admins (email) values ('info@coastlinecode.com') on conflict do nothing;
 
--- A shop Journeyman couldn't verify. Set only by an admin.
+-- A shop TradeStart couldn't verify. Set only by an admin.
 alter table public.shops add column if not exists rejected boolean not null default false;
 
 create or replace function private.is_admin() returns boolean

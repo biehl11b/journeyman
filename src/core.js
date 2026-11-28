@@ -1,7 +1,7 @@
 'use strict';
-/* Journeyman shared core: settings, storage and the Supabase connector.
+/* TradeStart shared core: settings, storage and the Supabase connector.
    Used by the app (app.js) and the admin page (admin.js).
-   Journeyman: Gulf Coast trade apprenticeships.
+   TradeStart: Gulf Coast trade apprenticeships.
    One file of app logic. Talks to Supabase directly with fetch (no library).
    Every permission is enforced by the database rules; the app only hides
    buttons that would be refused anyway. */
@@ -10,8 +10,8 @@ const CFG = Object.assign({
   url: 'https://lkephslogarnrmfkkiry.supabase.co',
   key: 'sb_publishable_9SZxAuGkjOlJqWWnSmpsKA_rM1DWEgq',
   support: 'info@coastlinecode.com',
-  privacyUrl: 'https://coastlinecode.com/journeyman/privacy',
-  termsUrl: 'https://coastlinecode.com/journeyman/terms'
+  privacyUrl: 'https://coastlinecode.com/tradestart/privacy',
+  termsUrl: 'https://coastlinecode.com/tradestart/terms'
 }, window.JM_CONFIG || {});
 
 /* ---------------- storage (wrapped: can throw in private windows) ------- */
@@ -88,7 +88,7 @@ const inList = ids => 'in.(' + ids.map(enc).join(',') + ')';
 
 function friendly(e) {
   if (!e) return 'Something went wrong. Please try again.';
-  if (e.offline) return 'Can\'t reach Journeyman. Check your connection and try again.';
+  if (e.offline) return 'Can\'t reach TradeStart. Check your connection and try again.';
   if (e.signedOut) return 'Please sign in again.';
   const m = String(e.message || '');
   if (e.status === 429 || /rate limit|too many/i.test(m)) return 'Too many tries. Wait a minute, then try again.';

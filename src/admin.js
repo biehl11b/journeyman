@@ -1,4 +1,4 @@
-/* Journeyman admin: verify shops and handle reports.
+/* TradeStart admin: verify shops and handle reports.
    Only accounts on the admin list can load anything; the database checks
    that on every action, so this page holds no special keys. */
 
@@ -13,6 +13,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = iso => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 let toastT;
+const progChip = (name, v) => v === 'approved' ? `<span class="chip ok">${name}: says approved</span>` : v === 'interested' ? `<span class="chip wait">${name}: wants info</span>` : '';
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600); }
 const val = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
 const REASON = { scam: 'Scam or asks for money', unsafe: 'Unsafe work or situation', harassment: 'Harassment or bullying', offensive: 'Offensive content', fake: 'Fake business or person', other: 'Something else' };
@@ -39,7 +40,7 @@ function signIn() {
     <button type="button" class="btn ghost block" data-act="resend" ${wait ? 'disabled' : ''}>${wait ? 'Send a new code in ' + wait + 's' : 'Send a new code'}</button>
     <button type="button" class="link" data-act="to-email">Use a different email</button>`;
   }
-  return `<div class="stack"><p class="label">Journeyman admin</p><h1 class="h1">Sign in</h1><p class="muted">Use your Journeyman admin email. We'll send a 6-digit code.</p></div>
+  return `<div class="stack"><p class="label">TradeStart admin</p><h1 class="h1">Sign in</h1><p class="muted">Use your TradeStart admin email. We'll send a 6-digit code.</p></div>
   <form class="stack-lg" id="email-form" novalidate><div class="field"><label for="in-email">Email</label><input id="in-email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" value="${esc(A.email)}"></div>
   <button class="btn block" type="submit" ${A.busy ? 'disabled' : ''}>Email me a code</button></form>`;
 }
@@ -58,7 +59,8 @@ function shopCard(s) {
       <div class="between"><span class="label">License #</span><span class="small sel">${esc(s.license_number || 'None given')}</span></div>
       <div class="between"><span class="label">Jobs posted</span><span class="small">${Number(s.job_count || 0)}</span></div>
     </div>
-    <div class="chips">${bizMail ? `<span class="chip ok">Business email @${esc(domain)}</span>` : '<span class="chip">Personal email</span>'}${s.license_number ? '<span class="chip gi">License number given</span>' : ''}</div>
+    <div class="chips">${bizMail ? `<span class="chip ok">Business email @${esc(domain)}</span>` : '<span class="chip">Personal email</span>'}${s.license_number ? '<span class="chip gi">License number given</span>' : ''}${progChip('VA apprenticeship', s.va_program)}${progChip('College program', s.college_program)}</div>
+    ${s.va_program === 'interested' || s.college_program === 'interested' ? `<p class="note small">Wants info on ${[s.va_program === 'interested' ? 'VA approval' : '', s.college_program === 'interested' ? 'a college / registered apprenticeship' : ''].filter(Boolean).join(' and ')}. Email ${esc(s.owner_email)}.</p>` : ''}
     <div class="stack" style="gap:8px">
       <p class="label">Look it up</p>
       <div class="row wrap">
@@ -106,12 +108,12 @@ function main() {
     <button type="button" data-act="tab" data-v="shops" aria-pressed="${A.tab === 'shops'}">Shops${counts.pending ? ' (' + counts.pending + ' waiting)' : ''}</button>
     <button type="button" data-act="tab" data-v="reports" aria-pressed="${A.tab === 'reports'}">Reports${open ? ' (' + open + ' open)' : ''}</button></div>`;
   if (A.tab === 'reports') {
-    return `<div class="stack"><p class="label">Journeyman admin</p><h1 class="h1">Reports</h1><p class="muted small">Check open reports at least once a day. Apple expects quick responses.</p></div>${tabs}
+    return `<div class="stack"><p class="label">TradeStart admin</p><h1 class="h1">Reports</h1><p class="muted small">Check open reports at least once a day. Apple expects quick responses.</p></div>${tabs}
     <div class="list">${A.reports.length ? A.reports.map(reportCard).join('') : '<p class="muted">No reports yet.</p>'}</div>`;
   }
   const f = [['pending', 'Waiting'], ['verified', 'Verified'], ['rejected', "Couldn't verify"]];
   const list = A.shops.filter(s => s.status === A.shopFilter);
-  return `<div class="stack"><p class="label">Journeyman admin</p><h1 class="h1">Verify shops</h1>
+  return `<div class="stack"><p class="label">TradeStart admin</p><h1 class="h1">Verify shops</h1>
     <p class="muted small">Verify when the state business record matches and they have a contractor license or a business email. Call only if something doesn't add up.</p></div>${tabs}
   <div class="filter" role="group" aria-label="Shop status">${f.map(([k, n]) => `<button type="button" data-act="filter" data-v="${k}" aria-pressed="${A.shopFilter === k}">${n} (${counts[k]})</button>`).join('')}</div>
   <div class="list">${list.length ? list.map(shopCard).join('') : `<p class="muted">${A.shopFilter === 'pending' ? 'No shops waiting. New sign-ups show up here.' : 'None yet.'}</p>`}</div>`;
@@ -123,7 +125,7 @@ function render() {
   if (A.error) { v.innerHTML = `<div class="card stack" style="margin-top:20px"><p>${esc(A.error)}</p><button type="button" class="btn" data-act="retry">Try again</button></div>`; return; }
   if (A.view === 'boot') { v.innerHTML = '<p class="muted" style="padding-top:40px;text-align:center">Loading…</p>'; return; }
   if (A.view === 'email' || A.view === 'code') { v.innerHTML = signIn(); return; }
-  if (A.view === 'denied') { v.innerHTML = `<div class="card stack" style="margin-top:20px"><p>${esc(api.session && api.session.user.email)} isn't a Journeyman admin.</p><button type="button" class="btn" data-act="sign-out">Sign out</button></div>`; return; }
+  if (A.view === 'denied') { v.innerHTML = `<div class="card stack" style="margin-top:20px"><p>${esc(api.session && api.session.user.email)} isn't a TradeStart admin.</p><button type="button" class="btn" data-act="sign-out">Sign out</button></div>`; return; }
   v.innerHTML = main();
 }
 

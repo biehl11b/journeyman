@@ -89,6 +89,20 @@ async function signIn(page, email, roleBtn) {
     await toastMatch(shop, /18 and older/);
     expect(psql('select count(*) from profiles') === '0', 'profile saved without 18+');
   });
+  await step('Training program questions explain themselves and link to official pages', async () => {
+    await see(shop, 'Training programs');
+    const sums = await shop.$$('details.info summary');
+    expect(sums.length === 2, 'expected two info sections, got ' + sums.length);
+    for (const s of sums) await s.click();
+    expect(await shop.getAttribute('a:has-text("VA.gov")', 'href') === 'https://www.va.gov/education/about-gi-bill-benefits/how-to-use-benefits/on-the-job-training-apprenticeships/', 'VA link wrong');
+    expect((await shop.getAttribute('a:has-text("State Approving Agency")', 'href')).startsWith('https://www.msva.ms.gov/'), 'SAA link wrong');
+    expect((await shop.getAttribute('a:has-text("Mississippi Apprenticeship Program")', 'href')).startsWith('https://www.mdes.ms.gov/'), 'MAP link wrong');
+    expect(await shop.getAttribute('a:has-text("MGCCC")', 'target') === '_blank', 'links should open a new tab');
+    expect(await shop.isChecked('input[name=ob-va][value=no]'), 'default should be Not right now');
+    await shop.check('input[name=ob-va][value=approved]');
+    await shop.check('input[name=ob-col][value=interested]');
+    await shot(shop, '02b-shop-programs');
+  });
   await step('Shop is created, waiting for verification', async () => {
     await shop.check('#ob-adult');
     await shop.click('#ob-form button[type=submit]');
@@ -97,15 +111,17 @@ async function signIn(page, email, roleBtn) {
     expect(!(await shop.textContent('main')).includes("We'll call"), 'old call wording still shown');
     await shot(shop, '03-shop-unverified');
     expect(psql("select verified from shops where name='Sound Side Heating & Air'") === 'f', 'shop not saved unverified');
+    expect(psql("select va_program||','||college_program from shops where name='Sound Side Heating & Air'") === 'approved,interested', 'program answers not saved');
+    expect((await shop.textContent('.brand')).includes('TradeStart'), 'app name not TradeStart');
   });
   await step('Unverified shop sees no post form', async () => {
     await tab(shop, 'post');
     expect(!(await shop.isVisible('#post-form')), 'post form shown before verification');
   });
 
-  console.log('\nJourneyman verifies the shop on the admin page');
+  console.log('\nTradeStart verifies the shop on the admin page');
   const admin = await newUser(browser, 'admin', 'admin');
-  await step('Admin page asks for sign-in', async () => { await see(admin, 'Journeyman admin'); });
+  await step('Admin page asks for sign-in', async () => { await see(admin, 'TradeStart admin'); });
   await step('Admin signs in and sees the waiting shop with lookups', async () => {
     await admin.fill('#in-email', 'info@coastlinecode.com');
     await admin.click('#email-form button[type=submit]');
@@ -117,6 +133,8 @@ async function signIn(page, email, roleBtn) {
     const t = await admin.textContent('main');
     expect(t.includes('dale@soundside.test') && t.includes('(228) 555-0100'), 'owner email/phone missing');
     expect(t.includes('Business email @soundside.test'), 'business email hint missing');
+    expect(t.includes('VA apprenticeship: says approved'), 'VA answer not shown to admin');
+    expect(t.includes('Wants info on a college / registered apprenticeship'), 'interested note missing');
     expect(await admin.getAttribute('a:has-text("MS Secretary of State")', 'href') === 'https://corp.sos.ms.gov/corpreporting/Corp/BusinessSearch3', 'SOS link wrong');
     expect(await admin.getAttribute('a:has-text("Contractor license")', 'href') === 'https://search.msboc.us/ConsolidatedSearch.cfm', 'license link wrong');
     expect((await admin.getAttribute('a:has-text("Google this shop")', 'href')).includes('Sound%20Side'), 'Google link wrong');
@@ -134,15 +152,22 @@ async function signIn(page, email, roleBtn) {
     await shop.fill('#p-title', 'Apprentice HVAC Tech');
     await shop.selectOption('#p-trade', 'hvac');
     await shop.fill('#p-pay', '$16/hr');
-    await shop.fill('#p-hours', 'Full time, Mon–Fri');
+    expect(await shop.isHidden('#p-wk'), 'hours-per-week box should start hidden');
+    await shop.selectOption('#p-hours', 'week');
+    await shop.waitForSelector('#p-wk', { state: 'visible' });
+    await shop.fill('#p-wk', '90');
+    await shop.click('#post-form button[type=submit]');
+    await toastMatch(shop, /between 1 and 60/);
+    await shop.fill('#p-wk', '40');
     await shop.fill('#p-teach', 'Service calls\nInstalls\nEPA 608 prep');
     await shop.fill('#p-need', "Driver's license");
-    await shop.check('#p-gi');
+    expect(await shop.isChecked('#p-gi'), 'GI Bill box should be on for a VA-approved shop');
     await shot(shop, '04-post-form');
     await shop.click('#post-form button[type=submit]');
     await toastMatch(shop, /posted/);
     await see(shop, 'Apprentice HVAC Tech');
     expect(psql('select count(*) from jobs where is_open') === '1', 'job not saved');
+    expect(psql('select hours from jobs') === '40 hrs/week', 'hours saved as ' + psql('select hours from jobs'));
   });
 
   console.log('\nLearner signs up and applies');
@@ -168,6 +193,24 @@ async function signIn(page, email, roleBtn) {
     await tab(learner, 'jobs');
     await learner.check('#vet-only');
     await see(learner, 'Apprentice HVAC Tech');
+  });
+  await step('Shop updates its college program answer from Account', async () => {
+    await shop.click('#acct'); await settled(shop);
+    expect(await shop.isChecked('input[name=ac-col][value=interested]'), 'saved answer not shown');
+    await shop.check('input[name=ac-col][value=approved]');
+    await shop.click('#acct-form button[type=submit]');
+    await toastMatch(shop, /Saved/);
+    expect(psql("select college_program from shops where name='Sound Side Heating & Air'") === 'approved', 'answer not updated');
+    await shop.click('.back'); await settled(shop);
+  });
+  await step('Learner sees hours and the program badges on the job', async () => {
+    await tab(learner, 'home'); await tab(learner, 'jobs');
+    await learner.click('[data-act=open-job]'); await settled(learner);
+    const t = await learner.textContent('main');
+    expect(t.includes('40 hrs/week'), 'hours not shown');
+    expect(t.includes('GI Bill eligible') && t.includes('Registered apprenticeship'), 'program badges missing');
+    await shot(learner, '06b-job-detail');
+    await learner.click('.back'); await settled(learner);
   });
   await step('Learner applies', async () => {
     await learner.click('[data-act=open-job]');
@@ -216,7 +259,7 @@ async function signIn(page, email, roleBtn) {
     await learner.fill('#lg-hrs', '8');
     await learner.fill('#lg-what', 'Kept after a failed save');
     await learner.click('#log-form button[type=submit]');
-    await toastMatch(learner, /Can't reach Journeyman/);
+    await toastMatch(learner, /Can't reach TradeStart/);
     await settled(learner);
     expect(await learner.inputValue('#lg-what') === 'Kept after a failed save', 'typed text was lost');
     await learner.unroute('**/rest/v1/hour_entries');
@@ -279,7 +322,7 @@ async function signIn(page, email, roleBtn) {
   await step('Regular user is kept out of the admin page', async () => {
     const p2 = await learner.context().newPage();
     await p2.goto(BASE + 'admin');
-    await p2.waitForSelector("text=isn't a Journeyman admin", { timeout: 15000 });
+    await p2.waitForSelector("text=isn't a TradeStart admin", { timeout: 15000 });
     await p2.close();
   });
   await step('Learner blocks the shop and its jobs disappear', async () => {
@@ -298,12 +341,12 @@ async function signIn(page, email, roleBtn) {
     await learner.click('#acct');
     await learner.click('[data-act=unblock]');
     await toastMatch(learner, /Unblocked/);
-    await learner.click('[data-act=close]');
+    await learner.click('.back');
     await tab(learner, 'jobs');
     await see(learner, 'Apprentice HVAC Tech');
   });
 
-  console.log('\nA shop Journeyman can\'t verify');
+  console.log('\nA shop TradeStart can\'t verify');
   const fake = await newUser(browser, 'fake-shop');
   await step('Second shop signs up and waits', async () => {
     await signIn(fake, 'owner@gmail.com', 'shop');
@@ -347,7 +390,7 @@ async function signIn(page, email, roleBtn) {
   await step('Offline shows a clear message', async () => {
     await learner.route('**/rest/v1/**', r => r.abort());
     await tab(learner, 'jobs');
-    await see(learner, "Can't reach Journeyman");
+    await see(learner, "Can't reach TradeStart");
     await learner.unroute('**/rest/v1/**');
     await learner.click('[data-act=retry]');
     await see(learner, 'Paid openings');

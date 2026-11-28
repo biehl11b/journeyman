@@ -1,4 +1,4 @@
--- Journeyman is 18+ only (decided Nov 27, 2026).
+-- TradeStart is 18+ only (decided Nov 27, 2026).
 -- Run once on the live project, which was created with the first schema.
 drop policy if exists "create own profile" on public.profiles;
 

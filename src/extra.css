@@ -16,3 +16,11 @@ input[type=date]{min-height:44px}
 
 .h1,.h2,h3,b{overflow-wrap:anywhere}
 a.btn{text-decoration:none}
+/* training program questions */
+fieldset.prog{border:0;padding:0;margin:0;min-width:0;display:flex;flex-direction:column;gap:10px}
+fieldset.prog legend{font-weight:700;font-size:15px;padding:0;margin-bottom:10px}
+fieldset.prog label.row{min-height:44px}
+details.info{border-top:1px solid var(--line);padding-top:4px}
+details.info summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px;min-height:44px;display:flex;align-items:center}
+details.info .links{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px}
+details.info a{color:var(--accent);font-weight:600}

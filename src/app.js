@@ -101,7 +101,7 @@ async function loadLearner() {
   const uid = api.session.user.id;
   const [jobs, shops, apps, aps, blocks] = await Promise.all([
     api.get('jobs?select=*&order=created_at.desc'),
-    api.get('shops?select=id,name,town,phone,owner_id,verified'),
+    api.get('shops?select=id,name,town,phone,owner_id,verified,va_program,college_program'),
     api.get('applications?select=*&learner_id=eq.' + enc(uid) + '&order=created_at.desc'),
     api.get('apprenticeships?select=*&learner_id=eq.' + enc(uid) + '&active=eq.true&order=created_at.desc'),
     api.get('blocks?select=*')
@@ -168,11 +168,11 @@ const pendingFor = (ap, hours) => hours.filter(h => h.apprenticeship_id === ap.i
 function welcome() {
   return `<div class="welcome">
     <h1 class="h1" style="font-size:40px">Learn a trade.<br>Hire the next one.</h1>
-    <p class="muted">Journeyman connects Gulf Coast shops that need help with people who want to learn HVAC, electrical, plumbing, welding and carpentry, and get paid while they learn.</p>
+    <p class="muted">TradeStart connects Gulf Coast shops that need help with people who want to learn HVAC, electrical, plumbing, welding and carpentry, and get paid while they learn.</p>
     <button type="button" class="role-card" data-act="pick" data-v="learner">${ICON.wrench}<span><b>I want to learn a trade</b><span class="small muted">Find paid helper jobs, track hours toward your license</span></span></button>
     <button type="button" class="role-card" data-act="pick" data-v="shop">${ICON.shop}<span><b>I run a shop</b><span class="small muted">Post openings, find good help, sign off hours</span></span></button>
     <div class="row" style="justify-content:center"><span class="muted small">Already have an account?</span><button type="button" class="link" data-act="pick" data-v="">Sign in</button></div>
-    <p class="demo">Journeyman is for adults 18 and older.</p>
+    <p class="demo">TradeStart is for adults 18 and older.</p>
   </div>`;
 }
 function emailStep() {
@@ -196,6 +196,34 @@ function codeStep() {
   <button type="button" class="btn ghost block" data-act="resend" ${wait ? 'disabled' : ''} id="resend">${wait ? 'Send a new code in ' + wait + 's' : 'Send a new code'}</button>`;
 }
 
+/* ---------------- training programs (shop sign-up) --------------------- */
+const PROG = {
+  va: { col: 'va_program', q: 'VA-approved apprenticeship (GI Bill)',
+    info: '<p>Veterans using the GI Bill can get a monthly payment from the VA on top of the pay you give them while they train with you. That makes your openings stand out to veterans.</p><p>In Mississippi, the State Approving Agency (part of Mississippi Veterans Affairs) approves the training. You\'ll need a written training plan, a pay schedule that goes up as they learn, and someone to supervise them.</p>',
+    links: [['How the GI Bill pays apprentices (VA.gov)', 'https://www.va.gov/education/about-gi-bill-benefits/how-to-use-benefits/on-the-job-training-apprenticeships/'], ['Mississippi State Approving Agency', 'https://www.msva.ms.gov/educationvocational-services']],
+    contact: 'Questions about approval: Mississippi State Approving Agency, (601) 576-4867.' },
+  col: { col: 'college_program', q: 'College or registered apprenticeship program',
+    info: '<p>A registered apprenticeship pairs the training you give on the job with classes, often at a local community college. Apprentices finish with a nationally recognized certificate, and a registered program can also be approved for the GI Bill.</p><p>The Mississippi Apprenticeship Program helps shops set one up, and community colleges can provide the classes.</p>',
+    links: [['Mississippi Apprenticeship Program', 'https://www.mdes.ms.gov/i-need-a-job/job-searching-resources/training-education/mississippi-apprenticeship-program/'], ['Gulf Coast: MGCCC apprenticeship programs', 'https://mgccc.edu/programs/community-education/apprenticeship-programs/']],
+    contact: 'Or ask the workforce office at your local community college.' }
+};
+const PROG_OPTS = [['approved', 'We\'re already approved'], ['interested', 'Interested. Send me info'], ['no', 'Not right now']];
+function programQs(pre, shop) {
+  return `<section class="stack prog-wrap"><div><h2 class="h2">Training programs</h2><p class="small muted">Optional. You can change these later under Account.</p></div>` +
+    Object.entries(PROG).map(([k, p]) => {
+      const cur = (shop && shop[p.col]) || 'no';
+      return `<fieldset class="prog"><legend>${p.q}</legend>
+      <div class="stack">${PROG_OPTS.map(([v, l]) => `<label class="row small" style="font-weight:600"><input type="radio" name="${pre}-${k}" value="${v}" ${cur === v ? 'checked' : ''} style="accent-color:var(--accent);width:20px;height:20px;flex:none"> ${l}</label>`).join('')}</div>
+      <details class="info"><summary>What does this involve?</summary><div class="stack small">${p.info}
+        <ul class="links">${p.links.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul><p class="muted">${p.contact}</p></div></details></fieldset>`;
+    }).join('') + '</section>';
+}
+function progVals(pre) {
+  const v = k => { const r = document.querySelector(`input[name="${pre}-${k}"]:checked`); return r ? r.value : 'no'; };
+  return { va_program: v('va'), college_program: v('col') };
+}
+const progChips = sh => (sh && sh.college_program === 'approved' ? '<span class="chip gi">Registered apprenticeship</span>' : '');
+
 /* ---------------- onboarding ------------------------------------------- */
 function onboard() {
   const role = S.pickRole || 'learner';
@@ -213,6 +241,7 @@ function onboard() {
       <div class="two"><div class="field"><label for="ob-town">Town</label><input id="ob-town" list="towns" maxlength="60" value="${esc(S.me.town)}" required></div>
       <div class="field"><label for="ob-phone">Business phone</label><input id="ob-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" required></div></div>
       <div class="field"><label for="ob-lic">State contractor license number <span class="muted">(if you have one)</span></label><input id="ob-lic" maxlength="60"></div>
+      ${programQs('ob')}
       <button class="btn block" type="submit" ${S.busy ? 'disabled' : ''}>Create my shop</button>
     </form><button type="button" class="btn ghost block" data-act="sign-out">Sign out</button>`;
   }
@@ -225,6 +254,7 @@ function onboard() {
       <div class="two"><div class="field"><label for="ob-town">Town</label><input id="ob-town" list="towns" maxlength="60" required></div>
       <div class="field"><label for="ob-phone">Business phone</label><input id="ob-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" required></div></div>
       <div class="field"><label for="ob-lic">State contractor license number <span class="muted">(if you have one)</span></label><input id="ob-lic" maxlength="60"></div>
+      ${programQs('ob')}
       ${adult}${legal}
       <button class="btn block" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Saving…' : 'Create my shop'}</button>
     </form><button type="button" class="btn ghost block" data-act="sign-out">Sign out</button>`;
@@ -253,7 +283,7 @@ function jobCard(j) {
   const app = S.myApps.find(a => a.job_id === j.id);
   return `<button type="button" class="tap job" data-act="open-job" data-id="${esc(j.id)}">
     <div class="job-top"><div class="grow"><h3>${esc(j.title)}</h3><p class="small muted">${esc(sh.name || 'Shop')} · ${esc(j.town)}</p></div><span class="pay">${esc(j.pay)}</span></div>
-    <div class="chips" style="margin-top:10px"><span class="chip">${TRADES[j.trade].name}</span>${j.gi_bill ? '<span class="chip gi">GI Bill eligible</span>' : ''}${app ? statusChip(app.status) : `<span class="chip">${ago(j.created_at)}</span>`}${!j.is_open ? '<span class="chip">Closed</span>' : ''}</div>
+    <div class="chips" style="margin-top:10px"><span class="chip">${TRADES[j.trade].name}</span>${j.gi_bill ? '<span class="chip gi">GI Bill eligible</span>' : ''}${progChips(sh)}${app ? statusChip(app.status) : `<span class="chip">${ago(j.created_at)}</span>`}${!j.is_open ? '<span class="chip">Closed</span>' : ''}</div>
   </button>`;
 }
 function learnerHome() {
@@ -311,7 +341,7 @@ function jobDetail(id) {
       ${['applied', 'invited'].includes(app.status) ? `<button type="button" class="btn ghost sm" data-act="withdraw" data-id="${esc(app.id)}">Withdraw application</button>` : ''}</div>`;
   }
   return `${back('Openings')}
-  <div class="stack"><div class="chips"><span class="chip">${t.name}</span>${j.gi_bill ? '<span class="chip gi">GI Bill eligible</span>' : ''}</div>
+  <div class="stack"><div class="chips"><span class="chip">${t.name}</span>${j.gi_bill ? '<span class="chip gi">GI Bill eligible</span>' : ''}${progChips(S.shops[j.shop_id])}</div>
   <h1 class="h1">${esc(j.title)}</h1><p class="muted">${esc(sh.name || 'Shop')} · ${esc(j.town)}</p></div>
   <div class="card stack">
     <div class="between"><span class="label">Pay</span><span class="pay">${esc(j.pay)}</span></div>
@@ -338,7 +368,7 @@ function learnerHours() {
   const pend = S.hours.filter(h => h.status === 'pending').length;
   return `<div class="stack"><h1 class="h1">Hours &amp; skills</h1><p class="muted small">Your shop signs off on every entry. Signed-off hours count toward your license.</p></div>
   <section class="card stack"><div class="between"><span class="label">${t.name} hours, signed off</span><span class="pay">${num(done)} / ${num(S.ap.goal_hours)}</span></div>${tape(done, S.ap.goal_hours)}
-  ${Number(S.ap.prior_hours) ? `<p class="small muted">Includes ${num(S.ap.prior_hours)} hours from before Journeyman.</p>` : ''}</section>
+  ${Number(S.ap.prior_hours) ? `<p class="small muted">Includes ${num(S.ap.prior_hours)} hours from before TradeStart.</p>` : ''}</section>
   <form class="card stack" id="log-form" novalidate>
     <h2 class="h2">Log hours</h2>
     <div class="two"><div class="field"><label for="lg-date">Day</label><input id="lg-date" type="date" value="${today()}" max="${today()}"></div>
@@ -389,7 +419,7 @@ function verifyBanner() {
     <p class="small">We weren't able to confirm your business from public records. Email <span class="sel">${esc(CFG.support)}</span> with your business registration or contractor license and we'll take another look.</p></div>`;
   }
   return `<div class="card stack" style="border-color:var(--wait)"><span class="chip wait" style="align-self:flex-start">Checking your business</span>
-  <p class="small">Journeyman verifies every shop before it can post jobs, so learners know you're real. We'll verify your business, usually within 1 business day. You can look around in the meantime.</p></div>`;
+  <p class="small">TradeStart verifies every shop before it can post jobs, so learners know you're real. We'll verify your business, usually within 1 business day. You can look around in the meantime.</p></div>`;
 }
 const learnerName = id => (S.people[id] && S.people[id].full_name) || 'Learner';
 function shopHome() {
@@ -461,15 +491,16 @@ function shopPost() {
     <div class="two"><div class="field"><label for="p-trade">Trade</label><select id="p-trade">${KEYS.map(k => `<option value="${k}">${TRADES[k].name}</option>`).join('')}</select></div>
     <div class="field"><label for="p-pay">Pay</label><input id="p-pay" maxlength="40" placeholder="$16/hr"></div></div>
     <div class="two"><div class="field"><label for="p-town">Town</label><input id="p-town" list="towns" maxlength="60" value="${esc(S.shop.town)}"></div>
-    <div class="field"><label for="p-hours">Hours</label><input id="p-hours" maxlength="80" placeholder="Full time, Mon–Fri"></div></div>
+    <div class="field"><label for="p-hours">Hours</label><select id="p-hours"><option value="Full time">Full time</option><option value="Part time">Part time</option><option value="week">Hours per week</option></select></div></div>
+    <div class="field" id="p-wk-f" hidden><label for="p-wk">Hours per week</label><input id="p-wk" type="number" min="1" max="60" step="1" inputmode="numeric" placeholder="25"></div>
     <div class="field"><label for="p-teach">What you'll teach <span class="muted">(one per line)</span></label><textarea id="p-teach" maxlength="600" placeholder="Service calls&#10;Installs&#10;EPA 608 prep"></textarea></div>
     <div class="field"><label for="p-need">What they need</label><input id="p-need" maxlength="300" placeholder="Driver's license, OK working in attics"></div>
-    <label class="row small" style="font-weight:600"><input type="checkbox" id="p-gi" style="accent-color:var(--accent);width:18px;height:18px;flex:none"> We run a VA-approved apprenticeship (GI Bill eligible)</label>
+    ${S.shop.va_program === 'approved' ? '<label class="row small" style="font-weight:600"><input type="checkbox" id="p-gi" checked style="accent-color:var(--accent);width:20px;height:20px;flex:none"> This opening is part of our VA-approved apprenticeship (GI Bill eligible)</label>' : ''}
     <button class="btn block" type="submit" ${S.busy ? 'disabled' : ''}>Post opening</button>
   </form>${mine}`;
 }
 function shopSign() {
-  if (!S.aps.length) return `<div class="stack"><h1 class="h1">Sign off</h1></div><div class="card"><p>When you hire someone through Journeyman, start tracking their hours from their applicant page. Their hours and skills show up here for you to sign off.</p></div>`;
+  if (!S.aps.length) return `<div class="stack"><h1 class="h1">Sign off</h1></div><div class="card"><p>When you hire someone through TradeStart, start tracking their hours from their applicant page. Their hours and skills show up here for you to sign off.</p></div>`;
   return `<div class="stack"><h1 class="h1">Sign off</h1><p class="muted small">Approve your apprentices' hours and skills. Signed-off hours count toward their license.</p></div>
   ${S.aps.map(ap => {
     const p = S.people[ap.learner_id] || {}, pend = pendingFor(ap, S.allHours), sk = S.allSkills.filter(s => s.apprenticeship_id === ap.id), done = apDone(ap, S.allHours);
@@ -488,7 +519,7 @@ function shopSign() {
 /* ---------------- shared screens: report, account, delete -------------- */
 function reportView(sub) {
   return `${back('Back')}
-  <div class="stack"><h1 class="h1">Report</h1><p class="muted small">Tell us what's wrong. Reports go to the Journeyman team, not the person you're reporting.</p></div>
+  <div class="stack"><h1 class="h1">Report</h1><p class="muted small">Tell us what's wrong. Reports go to the TradeStart team, not the person you're reporting.</p></div>
   <form class="stack-lg" id="report-form" novalidate>
     <div class="stack">${REASONS.map(([k, n], i) => `<label class="opt row" style="font-weight:600"><input type="radio" name="reason" value="${k}" ${i === 0 ? 'checked' : ''} style="accent-color:var(--accent);width:18px;height:18px;flex:none"> ${n}</label>`).join('')}</div>
     <div class="field"><label for="rp-details">Details <span class="muted">(optional)</span></label><textarea id="rp-details" maxlength="1000"></textarea></div>
@@ -520,7 +551,8 @@ function accountView() {
     : `<div class="field"><label for="ac-shop">Business name</label><input id="ac-shop" maxlength="100" value="${esc(S.shop ? S.shop.name : '')}"></div>
       <div class="two"><div class="field"><label for="ac-town">Town</label><input id="ac-town" list="towns" maxlength="60" value="${esc(S.shop ? S.shop.town : p.town)}"></div>
       <div class="field"><label for="ac-phone">Business phone</label><input id="ac-phone" type="tel" maxlength="30" value="${esc(S.shop ? S.shop.phone || '' : '')}"></div></div>
-      <div class="field"><label for="ac-lic">Contractor license number</label><input id="ac-lic" maxlength="60" value="${esc(S.shop ? S.shop.license_number || '' : '')}"></div>`}
+      <div class="field"><label for="ac-lic">Contractor license number</label><input id="ac-lic" maxlength="60" value="${esc(S.shop ? S.shop.license_number || '' : '')}"></div>
+      ${programQs('ac', S.shop)}`}
     <button class="btn block" type="submit" ${S.busy ? 'disabled' : ''}>Save changes</button>
   </form>
   <section class="card stack"><h2 class="h2">Blocked</h2>
@@ -532,7 +564,7 @@ function accountView() {
   </section>
   <button type="button" class="btn block ghost" data-act="sign-out">Sign out</button>
   <button type="button" class="btn block ghost danger" data-act="delete-start">Delete my account</button>
-  <p class="demo">Journeyman by Coastline Code LLC</p>`;
+  <p class="demo">TradeStart by Coastline Code LLC</p>`;
 }
 function deleteView() {
   return `${back('Back', 'account')}
@@ -565,12 +597,13 @@ function restoreFields(snap) {
 }
 function render() {
   const snap = S.dirty ? snapshotFields() : null;
-  try { draw(); if (snap) restoreFields(snap); }
+  try { draw(); if (snap) restoreFields(snap); syncHours(); }
   catch (e) {
     if (window.console) console.error(e);
     $('#view').innerHTML = '<div class="card stack" style="margin-top:20px"><p>Something went wrong showing this screen.</p><button type="button" class="btn" data-act="retry">Try again</button></div>';
   }
 }
+function syncHours() { const s = $('#p-hours'), f = $('#p-wk-f'); if (s && f) f.hidden = s.value !== 'week'; }
 function draw() {
   const v = $('#view');
   const inApp = S.view === 'app';
@@ -668,7 +701,10 @@ document.addEventListener('click', async e => {
     }
   }
 });
-document.addEventListener('change', e => { if (e.target.closest && e.target.closest('#view')) S.dirty = true; });
+document.addEventListener('change', e => {
+  if (e.target.closest && e.target.closest('#view')) S.dirty = true;
+  if (e.target.id === 'p-hours') { syncHours(); if (e.target.value === 'week') { const w = $('#p-wk'); if (w) w.focus(); } }
+});
 document.addEventListener('input', e => {
   if (e.target.closest && e.target.closest('#view')) S.dirty = true;
   if (e.target.id === 'del-confirm') { const btn = $('#del-btn'); if (btn) btn.disabled = e.target.value.trim().toUpperCase() !== 'DELETE'; }
@@ -700,7 +736,8 @@ document.addEventListener('submit', async e => {
     if (!shopName) { toast('Add your business name'); return; }
     if (!town) { toast('Add your town'); return; }
     if (phone.replace(/\D/g, '').length < 10) { toast('Add a business phone so we can verify your shop'); return; }
-    await act(() => api.insert('shops', { owner_id: uid, name: shopName, town, phone, license_number: lic || null }), 'Shop created. We\'ll verify your business, usually within 1 business day.');
+    const progs = progVals('ob');
+    await act(() => api.insert('shops', Object.assign({ owner_id: uid, name: shopName, town, phone, license_number: lic || null }, progs)), 'Shop created. We\'ll verify your business, usually within 1 business day.');
     S.tab = 'home';
     return;
   }
@@ -712,13 +749,14 @@ document.addEventListener('submit', async e => {
     if (!town) { toast('Add your town'); return; }
     if (role === 'shop' && !shopName) { toast('Add your business name'); return; }
     if (role === 'shop' && phone.replace(/\D/g, '').length < 10) { toast('Add a business phone so we can verify your shop'); return; }
-    if (!checked('ob-adult')) { toast('Journeyman is for adults 18 and older'); return; }
+    if (!checked('ob-adult')) { toast('TradeStart is for adults 18 and older'); return; }
     const profile = { id: uid, role, full_name: name, town, adult_confirmed: true, phone: phone || null };
     if (role === 'learner') Object.assign(profile, { trades: [...document.querySelectorAll('.ob-trade:checked')].map(x => x.value), has_license: checked('ob-lic'), is_veteran: checked('ob-vet'), tools: val('ob-tools') || null, about: val('ob-about') || null });
     else profile.phone = null;
+    const progs = progVals('ob');
     await act(async () => {
       await api.insert('profiles', profile);
-      if (role === 'shop') await api.insert('shops', { owner_id: uid, name: shopName, town, phone, license_number: lic || null });
+      if (role === 'shop') await api.insert('shops', Object.assign({ owner_id: uid, name: shopName, town, phone, license_number: lic || null }, progs));
     }, role === 'shop' ? 'Shop created. We\'ll verify your business, usually within 1 business day.' : 'Profile created');
     S.tab = 'home';
     return;
@@ -736,8 +774,14 @@ document.addEventListener('submit', async e => {
     if (!title) { toast('Give the job a title'); return; }
     if (!pay) { toast('Add the pay'); return; }
     if (!town) { toast('Add the town'); return; }
+    let hours = val('p-hours') || null;
+    if (hours === 'week') {
+      const wk = parseInt(val('p-wk'), 10);
+      if (!(wk >= 1 && wk <= 60)) { toast('Enter hours per week between 1 and 60'); return; }
+      hours = wk + ' hrs/week';
+    }
     const teach = val('p-teach').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 12);
-    const row = { shop_id: S.shop.id, trade: val('p-trade'), title, pay, town, hours: val('p-hours') || null, teach, needs: val('p-need') || null, gi_bill: checked('p-gi') };
+    const row = { shop_id: S.shop.id, trade: val('p-trade'), title, pay, town, hours, teach, needs: val('p-need') || null, gi_bill: S.shop.va_program === 'approved' && checked('p-gi') };
     await act(() => api.insert('jobs', row), 'Opening posted. Learners can see it now.');
     S.tab = 'home'; render();
     return;
@@ -772,7 +816,7 @@ document.addEventListener('submit', async e => {
     const name = val('ac-name'), town = val('ac-town');
     if (!name || !town) { toast('Name and town are required'); return; }
     const learnerPatch = S.me.role === 'learner' ? { full_name: name, town, phone: val('ac-phone') || null, trades: [...document.querySelectorAll('.ac-trade:checked')].map(x => x.value), has_license: checked('ac-lic'), is_veteran: checked('ac-vet'), tools: val('ac-tools') || null, about: val('ac-about') || null } : null;
-    const shopPatch = S.me.role === 'shop' && S.shop ? { name: val('ac-shop') || S.shop.name, town, phone: val('ac-phone') || null, license_number: val('ac-lic') || null } : null;
+    const shopPatch = S.me.role === 'shop' && S.shop ? { name: val('ac-shop') || S.shop.name, town, phone: val('ac-phone') || null, license_number: val('ac-lic') || null, ...progVals('ac') } : null;
     await act(async () => {
       if (learnerPatch) await api.update('profiles?id=eq.' + enc(uid), learnerPatch);
       else {

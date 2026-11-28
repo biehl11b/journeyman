@@ -1,5 +1,5 @@
 -- =====================================================================
--- Journeyman database (Supabase / Postgres)
+-- TradeStart database (Supabase / Postgres)
 -- Paste this whole file into Supabase > SQL Editor > New query > Run.
 -- Safe to run on a brand-new project. Every table has row-level security
 -- on, so the app's public key can only do what the rules below allow.
@@ -14,7 +14,7 @@ create table public.profiles (
   role           text not null check (role in ('learner','shop')),
   full_name      text not null check (char_length(full_name) between 1 and 80),
   town           text not null check (char_length(town) between 1 and 60),
-  -- Journeyman is 18+ only: everyone confirms their age when they sign up.
+  -- TradeStart is 18+ only: everyone confirms their age when they sign up.
   adult_confirmed boolean not null check (adult_confirmed),
   is_veteran     boolean not null default false,
   has_license    boolean not null default false,
@@ -33,7 +33,7 @@ create table public.shops (
   town           text not null check (char_length(town) between 1 and 60),
   phone          text check (char_length(phone) <= 30),
   license_number text check (char_length(license_number) <= 60),
-  -- Set only by Journeyman after checking the business is real.
+  -- Set only by TradeStart after checking the business is real.
   verified       boolean not null default false,
   created_at     timestamptz not null default now()
 );
@@ -295,7 +295,7 @@ create policy "learner or shop updates status"
 create or replace function private.check_application_status() returns trigger
 language plpgsql security definer set search_path = private, public as $$
 begin
-  if auth.uid() is null then return new; end if;  -- Journeyman staff (dashboard)
+  if auth.uid() is null then return new; end if;  -- TradeStart staff (dashboard)
   if new.status = old.status then new.updated_at = now(); return new; end if;
   if auth.uid() = old.learner_id then
     if new.status <> 'withdrawn' then
@@ -351,7 +351,7 @@ create policy "learner deletes pending hours"
 create or replace function private.check_hour_rules() returns trigger
 language plpgsql security definer set search_path = private, public as $$
 begin
-  if auth.uid() is null then return new; end if;  -- Journeyman staff
+  if auth.uid() is null then return new; end if;  -- TradeStart staff
   if auth.uid() = private.apprenticeship_learner(old.apprenticeship_id) then
     -- Learner: may fix an entry still waiting, never change its status.
     if old.status <> 'pending' then
@@ -389,7 +389,7 @@ create policy "shop removes skills"
   on public.skills for delete to authenticated
   using (private.apprenticeship_shop(apprenticeship_id) = private.my_shop_id());
 
--- reports: anyone signed in can file; only Journeyman staff read them.
+-- reports: anyone signed in can file; only TradeStart staff read them.
 create policy "file a report"
   on public.reports for insert to authenticated
   with check (reporter_id = auth.uid() and status = 'open');
@@ -419,7 +419,7 @@ revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
 
 
--- Journeyman admin tools (shop verification and reports).
+-- TradeStart admin tools (shop verification and reports).
 -- Admins are listed by email. They sign in with the same emailed code as
 -- everyone else, so only someone who can read that inbox gets in.
 
@@ -427,7 +427,7 @@ create table if not exists private.admins (email text primary key);
 revoke all on private.admins from public, anon, authenticated;
 insert into private.admins (email) values ('info@coastlinecode.com') on conflict do nothing;
 
--- A shop Journeyman couldn't verify. Set only by an admin.
+-- A shop TradeStart couldn't verify. Set only by an admin.
 alter table public.shops add column if not exists rejected boolean not null default false;
 
 create or replace function private.is_admin() returns boolean
@@ -503,3 +503,27 @@ revoke all on function public.am_i_admin(), public.admin_shops(), public.admin_s
   public.admin_reports(), public.admin_set_report_status(uuid, text), public.admin_close_job(uuid) from public, anon;
 grant execute on function public.am_i_admin(), public.admin_shops(), public.admin_set_shop_status(uuid, text),
   public.admin_reports(), public.admin_set_report_status(uuid, text), public.admin_close_job(uuid) to authenticated;
+
+-- 005 programs
+-- Shops say whether they run (or want help setting up) a VA-approved
+-- apprenticeship and a college / registered apprenticeship program.
+-- approved = already approved, interested = wants info, no = not now.
+alter table public.shops add column if not exists va_program text not null default 'no'
+  check (va_program in ('approved', 'interested', 'no'));
+alter table public.shops add column if not exists college_program text not null default 'no'
+  check (college_program in ('approved', 'interested', 'no'));
+grant update (va_program, college_program) on public.shops to authenticated;
+
+create or replace function public.admin_shops() returns json
+language plpgsql stable security definer set search_path = private, public, auth as $$
+begin
+  if not private.is_admin() then raise exception 'Not allowed'; end if;
+  return coalesce((select json_agg(t order by t.sort, t.created_at desc) from (
+    select s.id, s.name, s.town, s.phone, s.license_number, s.verified, s.rejected, s.created_at,
+           s.va_program, s.college_program,
+           p.full_name as owner_name, u.email as owner_email,
+           case when s.verified then 'verified' when s.rejected then 'rejected' else 'pending' end as status,
+           case when s.verified or s.rejected then 1 else 0 end as sort,
+           (select count(*) from jobs j where j.shop_id = s.id) as job_count
+    from shops s join profiles p on p.id = s.owner_id join auth.users u on u.id = s.owner_id) t), '[]'::json);
+end $$;

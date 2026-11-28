@@ -1,4 +1,4 @@
-"""Tries every allowed and forbidden action against the Journeyman database
+"""Tries every allowed and forbidden action against the TradeStart database
 as different people, and reports anything that doesn't behave as expected.
 Run: python3 test_rules.py  (needs the local test database from run_tests.sh)"""
 import subprocess, sys, os
@@ -12,7 +12,7 @@ U = {  # fixed ids so the output is readable
     "L1": "00000000-0000-0000-0000-000000000001",     # adult learner
     "L2": "00000000-0000-0000-0000-000000000002",     # adult learner who never applies
     "L3": "00000000-0000-0000-0000-000000000003",     # adult learner (gets blocked)
-    "admin": "00000000-0000-0000-0000-0000000000ad",  # Journeyman admin (info@coastlinecode.com)
+    "admin": "00000000-0000-0000-0000-0000000000ad",  # TradeStart admin (info@coastlinecode.com)
     "fake": "00000000-0000-0000-0000-0000000000fe",   # admin email, but never confirmed
 }
 EMAILS = {"admin": "info@coastlinecode.com", "fake": "INFO@coastlinecode.com.evil"}
@@ -20,7 +20,7 @@ passed, failed = 0, []
 
 
 def run(who, sql):
-    """Run sql as `who` (a key in U, 'anon', or None for Journeyman staff)."""
+    """Run sql as `who` (a key in U, 'anon', or None for TradeStart staff)."""
     if who is None:
         script = sql
     elif who == "anon":
@@ -96,8 +96,8 @@ check("Unverified shop can't post a job", "shopA",
       "insert into jobs(shop_id,trade,title,town,pay) values (private.my_shop_id(),'hvac','HVAC Helper','Gulfport','$16/hr')", "fail")
 check("Learners can't see unverified shops", "L1", count("select 1 from shops"), "0")
 
-run(None, f"update shops set verified=true where owner_id='{U['shopA']}'")  # Journeyman checks the business
-print("  (Journeyman verifies Sound Side Heating & Air)")
+run(None, f"update shops set verified=true where owner_id='{U['shopA']}'")  # TradeStart checks the business
+print("  (TradeStart verifies Sound Side Heating & Air)")
 
 print("\nJobs")
 check("Verified shop posts a job", "shopA",
@@ -194,7 +194,7 @@ check("Can't block on someone else's behalf", "L3", f"insert into blocks(blocker
 check("Learner withdraws an application", "L3", count("update applications set status='withdrawn' where learner_id=auth.uid() returning 1"), "1")
 
 
-print("\nJourneyman admin tools")
+print("\nTradeStart admin tools")
 check("Regular user is not an admin", "L1", "select am_i_admin()", "f")
 check("Admin is recognized", "admin", "select am_i_admin()", "t")
 check("Look-alike email is not an admin", "fake", "select am_i_admin()", "f")
@@ -239,6 +239,15 @@ check("Their applications are gone", None, count(f"select 1 from applications wh
 check("Their apprenticeship and hours are gone", None, count("select 1 from hour_entries"), "0")
 check("Their login is gone", None, count(f"select 1 from auth.users where id='{U['L1']}'"), "0")
 check("Everyone else's data is untouched", None, count("select 1 from profiles"), "4")
+print("\nTraining program answers")
+check("Shop sets its VA program answer", "shopA", "update shops set va_program='interested', college_program='approved' where owner_id=auth.uid()", "ok")
+check("Answer is saved", None, f"select va_program||','||college_program from shops where owner_id='{U['shopA']}'", "interested,approved")
+check("Only approved / interested / no are allowed", "shopA", "update shops set va_program='maybe' where owner_id=auth.uid()", "fail")
+check("Can't change another shop's answer", "shopB", count(f"update shops set va_program='approved' where owner_id='{U['shopA']}' returning 1"), "0")
+check("Learners see the college program answer", "L2", count(f"select college_program from shops where owner_id='{U['shopA']}' and college_program='approved'"), "1")
+check("Admin list includes the answers", "admin", f"select e->>'va_program' from json_array_elements(admin_shops()) e where e->>'owner_email'='{EMAILS.get('shopA','shopA@example.com')}'", "interested")
+check("Still can't mark own shop verified", "shopA", "update shops set verified=true where owner_id=auth.uid()", "fail")
+
 check("Shop owner deletes account, shop and jobs go too", "shopA", "select delete_my_account()", "ok")
 check("Shop's jobs are gone", None, count("select 1 from jobs"), "0")
 

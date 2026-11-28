@@ -1,6 +1,6 @@
 """Bundles the app into one file: dist/index.html (for the web, and for the
 iPhone/Android apps later). Adds a strict security policy that only lets the
-page talk to Journeyman's Supabase project and load Google Fonts."""
+page talk to TradeStart's Supabase project and load Google Fonts."""
 import hashlib, base64, os, sys
 here = os.path.dirname(os.path.abspath(__file__))
 rd = lambda f: open(os.path.join(here, f)).read()
@@ -26,5 +26,5 @@ def page(js, shell, title, name, extra_meta=''):
     print('built dist/' + fn, len(out), 'bytes')
 
 # noindex while in testing; remove at launch
-page(core + rd('app.js'), rd('shell.html'), 'Journeyman', 'index.html', '<meta name="robots" content="noindex,nofollow">\n')
-page(core + rd('admin.js'), rd('admin_shell.html'), 'Journeyman Admin', 'admin.html', '<meta name="robots" content="noindex,nofollow">\n')
+page(core + rd('app.js'), rd('shell.html'), 'TradeStart', 'index.html', '<meta name="robots" content="noindex,nofollow">\n')
+page(core + rd('admin.js'), rd('admin_shell.html'), 'TradeStart Admin', 'admin.html', '<meta name="robots" content="noindex,nofollow">\n')
