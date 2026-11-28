@@ -209,6 +209,14 @@ check("Shop sets its best times", "shopA", count("update shops set contact_times
 check("Shop that got the application sees the learner's preference", "shopA", f"select contact_method from profiles where id='{U['L1']}'", "text")
 check("Can't change someone else's", "L3", count(f"update profiles set contact_method='call' where id='{U['L1']}' returning 1"), "0")
 
+print("\nFeedback")
+check("Learner sends feedback", "L1", "insert into feedback(user_id,kind,message) values (auth.uid(),'idea','Add a map of jobs')", "ok")
+check("Can't send feedback as someone else", "L1", f"insert into feedback(user_id,kind,message) values ('{U['L3']}','bug','x x x')", "fail")
+check("Nobody can read feedback in the app", "L1", "select count(*) from feedback", "fail")
+check("Empty feedback is refused", "L1", "insert into feedback(user_id,kind,message) values (auth.uid(),'bug','')", "fail")
+run("L2", "insert into feedback(user_id,kind,message) select auth.uid(),'bug','Spam message' from generate_series(1,10)")
+check("No more than 10 an hour from one person", "L2", "insert into feedback(user_id,kind,message) values (auth.uid(),'bug','one more')", "fail")
+
 print("\nTwo-factor login")
 run(None, f"insert into auth.mfa_factors(user_id,status) values ('{U['L3']}','verified')")
 check("With 2-factor on, password alone can't read their data", "L3", count("select 1 from profiles where id=auth.uid()"), "0")

@@ -555,6 +555,19 @@ async function signIn(page, email, roleBtn) {
     await tab(learner, 'msgs');
     await see(learner, 'New HVAC job: HVAC Install Helper');
   });
+  await step('Learner sends feedback from Account', async () => {
+    await learner.click('#acct');
+    await learner.click('[data-act=feedback]');
+    await see(learner, 'Send feedback');
+    await learner.check('input[name=fb-kind][value=idea]');
+    await learner.click('#fb-form button[type=submit]');
+    await toastMatch(learner, /a little more/);
+    await learner.fill('#fb-msg', 'Please add a map of jobs near me.');
+    await learner.click('#fb-form button[type=submit]');
+    await toastMatch(learner, /feedback was sent/);
+    expect(psql("select kind||':'||message from feedback") === 'idea:Please add a map of jobs near me.', 'feedback not saved');
+    await learner.click('.back'); await settled(learner);
+  });
   await step('Learner can turn off email copies', async () => {
     await learner.click('#acct');
     await learner.click('#ac-mail');

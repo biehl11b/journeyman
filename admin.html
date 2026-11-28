@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xKW25B9SroK3UvCJPZaZmF8fdkCcasMaMqL7gznqyno='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src https://lkephslogarnrmfkkiry.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-M1RS0KyqjAeLVFbhhtuGlJPZZ0sZrbXAbshoMFpbG5Y='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src https://lkephslogarnrmfkkiry.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>TradeStart Admin</title>
@@ -362,16 +362,18 @@ const api = {
     this.clear();
     if (t) { try { await this.auth('logout', {}, t); } catch (e) { /* already signed out locally */ } }
   },
-  async rest(method, path, body) {
+  async rest(method, path, body, prefer) {
     const t = await this.token();
     return this.call(CFG.url + '/rest/v1/' + path, {
       method,
-      headers: { apikey: CFG.key, Authorization: 'Bearer ' + (t || CFG.key), 'Content-Type': 'application/json', Prefer: 'return=representation' },
+      headers: { apikey: CFG.key, Authorization: 'Bearer ' + (t || CFG.key), 'Content-Type': 'application/json', Prefer: prefer || 'return=representation' },
       body: body === undefined ? undefined : JSON.stringify(body)
     });
   },
   get(path) { return this.rest('GET', path); },
   insert(table, row) { return this.rest('POST', table, row); },
+  // Insert into a table you can write to but not read back (feedback).
+  send(table, row) { return this.rest('POST', table, row, 'return=minimal'); },
   update(path, patch) { return this.rest('PATCH', path, patch); },
   remove(path) { return this.rest('DELETE', path); },
   rpc(fn, args) { return this.rest('POST', 'rpc/' + fn, args || {}); }

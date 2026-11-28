@@ -663,6 +663,17 @@ function twoFactorView(sub) {
   </ol>`;
 }
 
+function feedbackView() {
+  const kinds = [['bug', 'Something isn\'t working'], ['idea', 'An idea or request'], ['other', 'Something else']];
+  return `${back('Account', 'account')}
+  <div class="stack"><h1 class="h1">Send feedback</h1><p class="muted">It goes straight to the TradeStart team. We'll reply to ${esc(api.session.user.email)} if we need more detail.</p></div>
+  <form class="stack-lg" id="fb-form" novalidate>
+    <fieldset class="prog"><legend>What's it about?</legend><div class="stack">${kinds.map(([v, l], i) => `<label class="row small" style="font-weight:600"><input type="radio" name="fb-kind" value="${v}" ${i === 0 ? 'checked' : ''} style="accent-color:var(--accent);width:20px;height:20px;flex:none"> ${l}</label>`).join('')}</div></fieldset>
+    <div class="field"><label for="fb-msg">Tell us more</label><textarea id="fb-msg" maxlength="2000" placeholder="What happened, or what would make TradeStart better?"></textarea></div>
+    <button class="btn block" type="submit" ${S.busy ? 'disabled' : ''}>Send</button>
+  </form>`;
+}
+
 /* ---------------- shared screens: report, account, delete -------------- */
 function reportView(sub) {
   return `${back('Back')}
@@ -720,7 +731,9 @@ function accountView() {
     ${S.blocks.length ? S.blocks.map(b => `<div class="between"><span class="small">Blocked ${fmtDate(b.created_at)}</span><button type="button" class="btn ghost sm" data-act="unblock" data-user="${esc(b.blocked_id)}">Unblock</button></div>`).join('') : '<p class="small muted">You haven\'t blocked anyone.</p>'}
   </section>
   <section class="card stack"><h2 class="h2">Help</h2>
-    <p class="small">Questions or problems? Email <span class="sel">${esc(CFG.support)}</span></p>
+    <p class="small">Found a problem or have an idea? We read every message.</p>
+    <button type="button" class="btn ghost sm" data-act="feedback">Send feedback</button>
+    <p class="small muted">Or email <span class="sel">${esc(CFG.support)}</span></p>
     <div class="row wrap"><a class="link" href="${esc(CFG.privacyUrl)}" target="_blank" rel="noopener">Privacy Policy</a><a class="link" href="${esc(CFG.termsUrl)}" target="_blank" rel="noopener">Terms</a></div>
   </section>
   <button type="button" class="btn block ghost" data-act="sign-out">Sign out</button>
@@ -792,7 +805,7 @@ function draw() {
   let h;
   const sub = S.sub;
   if (sub) {
-    h = { job: () => jobDetail(sub.id), quiz: quizView, person: () => personDetail(sub.id), report: () => reportView(sub), block: () => blockConfirm(sub), account: accountView, delete: deleteView, twofactor: () => twoFactorView(sub) }[sub.t]();
+    h = { job: () => jobDetail(sub.id), quiz: quizView, person: () => personDetail(sub.id), report: () => reportView(sub), block: () => blockConfirm(sub), account: accountView, delete: deleteView, twofactor: () => twoFactorView(sub), feedback: feedbackView }[sub.t]();
   } else if (role === 'learner') {
     h = { home: learnerHome, jobs: learnerJobs, hours: learnerHours, learn: learnerLearn, msgs: messagesView }[S.tab]();
   } else {
@@ -851,6 +864,7 @@ document.addEventListener('click', async e => {
       catch (err) { S.busy = false; fail(err); render(); }
       return;
     }
+    case 'feedback': go(() => { S.sub = { t: 'feedback' }; }); return;
     case 'tf-stop': act(() => api.stopTwoFactor(), 'Two-factor login is off'); return;
     case 'email-toggle': act(() => api.update('profiles?id=eq.' + enc(api.session.user.id), { email_updates: b.checked }), b.checked ? 'We\'ll email you a copy of your messages' : 'Emails off. Messages still show in the app.'); return;
     case 'close': go(() => { S.sub = null; }); return;
@@ -929,6 +943,15 @@ document.addEventListener('submit', async e => {
     } else {
       await act(() => api.setPassword(pw), 'Password saved');
     }
+    return;
+  }
+  if (f.id === 'fb-form') {
+    const msg = val('fb-msg'), kind = (f.querySelector('input[name=fb-kind]:checked') || {}).value || 'other';
+    if (msg.length < 3) { toast('Tell us a little more'); return; }
+    S.busy = true; render();
+    try { await api.send('feedback', { user_id: uid, kind, message: msg }); S.sub = { t: 'account' }; toast('Thanks! Your feedback was sent.'); }
+    catch (err) { S.dirty = true; fail(err); }
+    S.busy = false; render(); window.scrollTo(0, 0);
     return;
   }
   if (f.id === 'mfa-form' || f.id === 'tf-form') {

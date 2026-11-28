@@ -129,16 +129,18 @@ const api = {
     this.clear();
     if (t) { try { await this.auth('logout', {}, t); } catch (e) { /* already signed out locally */ } }
   },
-  async rest(method, path, body) {
+  async rest(method, path, body, prefer) {
     const t = await this.token();
     return this.call(CFG.url + '/rest/v1/' + path, {
       method,
-      headers: { apikey: CFG.key, Authorization: 'Bearer ' + (t || CFG.key), 'Content-Type': 'application/json', Prefer: 'return=representation' },
+      headers: { apikey: CFG.key, Authorization: 'Bearer ' + (t || CFG.key), 'Content-Type': 'application/json', Prefer: prefer || 'return=representation' },
       body: body === undefined ? undefined : JSON.stringify(body)
     });
   },
   get(path) { return this.rest('GET', path); },
   insert(table, row) { return this.rest('POST', table, row); },
+  // Insert into a table you can write to but not read back (feedback).
+  send(table, row) { return this.rest('POST', table, row, 'return=minimal'); },
   update(path, patch) { return this.rest('PATCH', path, patch); },
   remove(path) { return this.rest('DELETE', path); },
   rpc(fn, args) { return this.rest('POST', 'rpc/' + fn, args || {}); }

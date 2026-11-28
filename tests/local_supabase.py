@@ -305,8 +305,12 @@ class H(BaseHTTPRequestHandler):
             keys = sorted({k for r in rows for k in r})
             if not all(IDENT.match(k) for k in keys): raise ValueError('bad column')
             payload = json.dumps(rows).replace("'", "''")
-            stmt = (f"with r as (insert into public.{table} ({', '.join(keys)}) select {', '.join(keys)} "
-                    f"from json_populate_recordset(null::public.{table}, '{payload}') returning *) select coalesce(json_agg(r), '[]') from r")
+            if 'return=minimal' in (self.headers.get('Prefer') or ''):
+                stmt = (f"insert into public.{table} ({', '.join(keys)}) select {', '.join(keys)} "
+                        f"from json_populate_recordset(null::public.{table}, '{payload}')")
+            else:
+                stmt = (f"with r as (insert into public.{table} ({', '.join(keys)}) select {', '.join(keys)} "
+                        f"from json_populate_recordset(null::public.{table}, '{payload}') returning *) select coalesce(json_agg(r), '[]') from r")
         elif method == 'PATCH':
             patch = self.body()
             keys = list(patch)
@@ -324,6 +328,7 @@ class H(BaseHTTPRequestHandler):
         if not ok:
             code = '42501' if ('permission' in out or 'row-level' in out) else ('23505' if 'duplicate' in out else 'P0001')
             return self.send(pg_status(out, sub), {'code': code, 'message': out, 'details': None, 'hint': None})
+        if method == 'POST' and 'return=minimal' in (self.headers.get('Prefer') or ''): return self.send(201)
         self.send(201 if method == 'POST' else 200, json.loads(out or '[]'))
 
 
