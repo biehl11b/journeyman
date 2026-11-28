@@ -201,6 +201,7 @@ function loginStep() {
     ${pwField('in-pw', 'Password', 'current-password')}
     <button class="btn block" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Signing in…' : 'Sign in'}</button>
   </form>
+  ${NATIVE && bioEmail() && bioInfo && bioInfo.ok ? `<button type="button" class="btn ghost block" data-act="bio-signin">Sign in with ${esc(bioInfo.name)}<span class="small muted" style="display:block;font-weight:500">${esc(bioEmail())}</span></button>` : ''}
   <button type="button" class="link" data-act="forgot" style="align-self:center">Forgot password?</button>
   <div class="card stack"><p class="small">First time here, or haven't set a password yet?</p><button type="button" class="btn ghost block" data-act="code-login">Email me a sign-in code</button></div>`;
 }
@@ -623,6 +624,7 @@ function messagesView() {
 // Opening Messages marks everything read (the "New" tags stay until they leave).
 async function markNotesRead() {
   const ids = S.notes.filter(n => !n.read_at).map(n => n.id);
+  if (S.notes.some(n => ids.includes(n.id) && /hired|hours_approved/.test(n.kind))) setTimeout(maybeAskReview, 2500);
   S.newNotes = ids;
   if (!ids.length) return;
   const at = new Date().toISOString();
@@ -722,6 +724,9 @@ function accountView() {
     </form>
     <div class="between" style="margin-top:6px"><div class="grow"><b>Two-factor login</b><p class="small muted">${api.hasTwoFactor() ? 'On. You enter a code from your authenticator app when you sign in.' : 'Off. Adds a code from an authenticator app when you sign in, for extra protection.'}</p></div>${api.hasTwoFactor() ? '<span class="chip ok">On</span>' : ''}</div>
     ${api.hasTwoFactor() ? '<button type="button" class="btn ghost sm" data-act="tf-stop">Turn off two-factor</button>' : '<button type="button" class="btn ghost sm" data-act="tf-start">Turn on two-factor</button>'}
+    ${NATIVE && bioInfo && bioInfo.ok ? (bioEmail() === api.session.user.email
+      ? `<div class="between" style="margin-top:6px"><div class="grow"><b>${esc(bioInfo.name)} sign-in</b><p class="small muted">On for this phone.</p></div><button type="button" class="btn ghost sm" data-act="bio-off">Turn off</button></div>`
+      : `<p class="small muted" style="margin-top:6px">To use ${esc(bioInfo.name)}, sign out and sign back in with your password. We'll ask then.</p>`) : ''}
   </section>
   <section class="card stack"><h2 class="h2">Notifications</h2>
     <label class="row small" style="font-weight:600"><input type="checkbox" id="ac-mail" data-act="email-toggle" ${p.email_updates === false ? '' : 'checked'} style="accent-color:var(--accent);width:20px;height:20px;flex:none"> Email me a copy of my messages</label>
@@ -794,6 +799,7 @@ function draw() {
   if (S.view === 'login') { v.innerHTML = loginStep(); return; }
   if (S.view === 'mfa') { v.innerHTML = mfaStep(); return; }
   if (S.view === 'setpw') { v.innerHTML = setPwStep(); return; }
+  if (S.view === 'bio') { v.innerHTML = bioStep(); return; }
   if (S.view === 'onboard') { v.innerHTML = onboard(); return; }
   const role = S.me.role;
   $('#tabs-in').innerHTML = TABS[role].map(([k, n]) => {
@@ -865,6 +871,14 @@ document.addEventListener('click', async e => {
       return;
     }
     case 'feedback': go(() => { S.sub = { t: 'feedback' }; }); return;
+    case 'bio-signin': bioSignIn(); return;
+    case 'bio-yes': {
+      const p = pendingBio; pendingBio = null;
+      if (p) { store.set('ts.bio-asked-' + p.email, 1); try { if (await bioSave(p.email, p.pw)) toast(((bioInfo && bioInfo.name) || 'Face ID') + ' sign-in is on'); } catch (err) { toast('Not turned on. You can try again in Account.'); } }
+      go(() => { S.view = 'app'; }); return;
+    }
+    case 'bio-no': { if (pendingBio) store.set('ts.bio-asked-' + pendingBio.email, 1); pendingBio = null; go(() => { S.view = 'app'; }); return; }
+    case 'bio-off': await bioForget(); toast('Turned off. Use your password next time.'); render(); return;
     case 'tf-stop': act(() => api.stopTwoFactor(), 'Two-factor login is off'); return;
     case 'email-toggle': act(() => api.update('profiles?id=eq.' + enc(api.session.user.id), { email_updates: b.checked }), b.checked ? 'We\'ll email you a copy of your messages' : 'Emails off. Messages still show in the app.'); return;
     case 'close': go(() => { S.sub = null; }); return;
@@ -878,7 +892,7 @@ document.addEventListener('click', async e => {
     case 'apply': act(() => api.insert('applications', { job_id: id, learner_id: api.session.user.id }), 'Application sent'); return;
     case 'withdraw': act(() => api.update('applications?id=eq.' + enc(id), { status: 'withdrawn' }), 'Application withdrawn'); return;
     case 'del-hours': act(() => api.remove('hour_entries?id=eq.' + enc(id)), 'Entry deleted'); return;
-    case 'app-status': act(() => api.update('applications?id=eq.' + enc(id), { status: v }), { invited: 'Marked invited. Call them to set up an interview.', declined: 'Marked not a fit', hired: 'Marked hired' }[v]); return;
+    case 'app-status': if (v === 'hired') setTimeout(maybeAskReview, 2500); act(() => api.update('applications?id=eq.' + enc(id), { status: v }), { invited: 'Marked invited. Call them to set up an interview.', declined: 'Marked not a fit', hired: 'Marked hired' }[v]); return;
     case 'toggle-job': { const j = S.myJobs.find(x => x.id === id); act(() => api.update('jobs?id=eq.' + enc(id), { is_open: !j.is_open }), j.is_open ? 'Job closed' : 'Job reopened'); return; }
     case 'hours-status': act(() => api.update('hour_entries?id=eq.' + enc(id), { status: v }), v === 'approved' ? 'Hours approved' : 'Marked with a question. Talk with your apprentice.'); return;
     case 'skill-sign': act(() => api.update('skills?id=eq.' + enc(id), { signed_off_at: new Date().toISOString(), signed_by: S.me.full_name }), 'Skill approved'); return;
@@ -895,7 +909,7 @@ document.addEventListener('click', async e => {
     case 'delete-yes': {
       if (val('del-confirm').toUpperCase() !== 'DELETE') return;
       S.busy = true; b.disabled = true; b.textContent = 'Deleting…';
-      try { await api.rpc('delete_my_account'); await api.signOut(); S.busy = false; toSignedOut(); toast('Your account was deleted'); }
+      try { await api.rpc('delete_my_account'); if (bioEmail() === api.session.user.email) await bioForget(); await api.signOut(); S.busy = false; toSignedOut(); toast('Your account was deleted'); }
       catch (err) { S.busy = false; fail(err); render(); }
       return;
     }
@@ -928,7 +942,10 @@ document.addEventListener('submit', async e => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { toast('Enter a valid email address'); return; }
     if (!pw) { toast('Enter your password'); return; }
     S.busy = true; S.email = email; render();
-    try { await api.signInPassword(email, pw); S.busy = false; S.forgot = false; S.view = 'boot'; render(); await refresh(); if (S.view === 'app') toast('Signed in'); }
+    try {
+      await api.signInPassword(email, pw); S.busy = false; S.forgot = false; S.view = 'boot'; render(); await refresh();
+      if (S.view === 'app') { toast('Signed in'); await offerBio(email, pw); } else if (S.view === 'mfa') pendingBio = { email, pw, later: true };
+    }
     catch (err) { S.busy = false; S.dirty = true; fail(err); render(); }
     return;
   }
@@ -938,10 +955,11 @@ document.addEventListener('submit', async e => {
     if (pw.length < 8) { toast('Use at least 8 characters'); return; }
     if (f.id === 'setpw-form') {
       S.busy = true; render();
-      try { await api.setPassword(pw); S.busy = false; S.forgot = false; S.view = 'app'; render(); toast('Password saved. Use it next time you sign in.'); }
+      try { await api.setPassword(pw); S.busy = false; S.forgot = false; S.view = 'app'; render(); toast('Password saved. Use it next time you sign in.'); await offerBio(api.session.user.email, pw); }
       catch (err) { S.busy = false; fail(err); render(); }
     } else {
       await act(() => api.setPassword(pw), 'Password saved');
+      if (bioEmail() === api.session.user.email) { try { await BIO.setCredentials({ username: bioEmail(), password: pw, server: BIO_SERVER }); } catch (e) { /* keep going */ } }
     }
     return;
   }
@@ -961,6 +979,7 @@ document.addEventListener('submit', async e => {
     S.busy = true; render();
     try {
       await api.checkTwoFactor(factor, code); S.busy = false;
+      if (pendingBio && pendingBio.later) { const p = pendingBio; pendingBio = null; S.view = 'boot'; render(); await refresh(); if (S.view === 'app') await offerBio(p.email, p.pw); return; }
       if (f.id === 'tf-form') { S.sub = { t: 'account' }; toast('Two-factor login is on'); }
       S.view = 'boot'; render(); await refresh();
     } catch (err) { S.busy = false; fail(err); render(); }
@@ -1071,5 +1090,79 @@ document.addEventListener('submit', async e => {
 });
 $('#acct').addEventListener('click', () => { go(() => { S.sub = { t: 'account' }; }); });
 
+
+/* ---------------- phone app extras (App Store / Google Play builds) ----
+   Only active inside the installed app; the website skips all of this. */
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const plugin = n => { try { return NATIVE ? (window.Capacitor.registerPlugin ? window.Capacitor.registerPlugin(n) : window.Capacitor.Plugins[n]) : null; } catch (e) { return null; } };
+const BIO = plugin('NativeBiometric'), BIO_SERVER = 'tradestart';
+let bioInfo = null, pendingBio = null;   // pendingBio: {email, pw} kept in memory only until they answer the Face ID question
+async function bioCheck() {
+  if (!BIO) return null;
+  if (bioInfo) return bioInfo;
+  try {
+    const r = await BIO.isAvailable();
+    if (!r || !r.isAvailable) return (bioInfo = { ok: false });
+    const name = r.biometryType === 2 ? 'Face ID' : r.biometryType === 1 ? 'Touch ID' : 'fingerprint';
+    return (bioInfo = { ok: true, name });
+  } catch (e) { return (bioInfo = { ok: false }); }
+}
+const bioEmail = () => store.get('ts.bio');   // the email whose password is saved behind Face ID on this phone
+async function bioSave(email, pw) {
+  const b = await bioCheck(); if (!b || !b.ok) return false;
+  await BIO.verifyIdentity({ reason: 'Turn on ' + b.name + ' sign-in for TradeStart', title: 'TradeStart' });
+  await BIO.setCredentials({ username: email, password: pw, server: BIO_SERVER });
+  store.set('ts.bio', email); return true;
+}
+async function bioForget() { try { if (BIO) await BIO.deleteCredentials({ server: BIO_SERVER }); } catch (e) { /* nothing saved */ } store.del('ts.bio'); }
+async function bioSignIn() {
+  const b = await bioCheck(); if (!b || !b.ok || !bioEmail()) return;
+  try { await BIO.verifyIdentity({ reason: 'Sign in to TradeStart', title: 'TradeStart' }); }
+  catch (e) { return; }   // they cancelled
+  S.busy = true; render();
+  try {
+    const c = await BIO.getCredentials({ server: BIO_SERVER });
+    await api.signInPassword(c.username, c.password);
+    S.busy = false; S.view = 'boot'; render(); await refresh(); if (S.view === 'app') toast('Signed in');
+  } catch (err) {
+    S.busy = false;
+    if (err && /match|credentials/i.test(friendly(err))) { await bioForget(); toast('Your password changed. Sign in with it once, and you can turn ' + b.name + ' back on.'); }
+    else fail(err);
+    render();
+  }
+}
+// After a password sign-in (or a new password) in the app, offer Face ID once.
+async function offerBio(email, pw) {
+  const b = await bioCheck();
+  if (!b || !b.ok) return;
+  if (bioEmail() === email) { try { await BIO.setCredentials({ username: email, password: pw, server: BIO_SERVER }); } catch (e) { /* keep the old one */ } return; }
+  if (store.get('ts.bio-asked-' + email)) return;
+  pendingBio = { email, pw };
+  if (S.view === 'app') { S.view = 'bio'; render(); }
+}
+function bioStep() {
+  const name = (bioInfo && bioInfo.name) || 'Face ID';
+  return `<div class="stack"><h1 class="h1">Sign in with ${esc(name)}?</h1>
+  <p class="muted">Next time, just look at your phone${name === 'fingerprint' || name === 'Touch ID' ? ' (or touch the sensor)' : ''} to sign in. Your password stays locked on this phone.</p></div>
+  <button type="button" class="btn block" data-act="bio-yes">Turn on ${esc(name)}</button>
+  <button type="button" class="btn ghost block" data-act="bio-no">Not now</button>`;
+}
+// Ask for an App Store / Google Play rating at a good moment (the stores limit how often it really shows).
+async function maybeAskReview() {
+  const R = plugin('InAppReview'); if (!R) return;
+  const last = store.get('ts.review') || 0;
+  if (Date.now() - last < 120 * 86400000) return;
+  store.set('ts.review', Date.now());
+  try { await R.requestReview(); } catch (e) { /* not available */ }
+}
+function nativeStart() {
+  if (!NATIVE) return;
+  document.documentElement.classList.add('native');
+  try { const SB = plugin('StatusBar'); if (SB) { SB.setStyle({ style: 'DARK' }).catch(() => {}); SB.setBackgroundColor && SB.setBackgroundColor({ color: '#1C2226' }).catch(() => {}); } } catch (e) { /* older phone */ }
+  try { const SP = plugin('SplashScreen'); if (SP) setTimeout(() => SP.hide().catch(() => {}), 200); } catch (e) { /* no splash */ }
+  bioCheck();
+}
+
 /* ---------------- start ------------------------------------------------ */
+nativeStart();
 if (api.session) refresh(); else { S.view = 'welcome'; render(); }
