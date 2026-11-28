@@ -1,0 +1,180 @@
+++ ls -d /Applications/Xcode_26.0.1.app /Applications/Xcode_26.0.app /Applications/Xcode_26.1.1.app /Applications/Xcode_26.1.app /Applications/Xcode_26.2.0.app /Applications/Xcode_26.2.app /Applications/Xcode_26.3.0.app /Applications/Xcode_26.3.app /Applications/Xcode_26.4.1.app /Applications/Xcode_26.4.app /Applications/Xcode_26.5.0.app /Applications/Xcode_26.5.app /Applications/Xcode_26.6.0.app /Applications/Xcode_26.6.app
+++ sort -V
+++ tail -1
++ XC=/Applications/Xcode_26.6.0.app
++ '[' -n /Applications/Xcode_26.6.0.app ']'
++ sudo xcode-select -s /Applications/Xcode_26.6.0.app
++ node -v
+v22.23.5
++ xcodebuild -version
+Xcode 26.6
+Build version 17F113
+++ xcodebuild -version
+++ awk 'NR==1{print $2}'
+++ cut -d. -f1
++ XV=26
++ '[' 26 -lt 26 ']'
+++ cat plugins.txt
++ npm install --no-audit --no-fund --legacy-peer-deps @capacitor/core@8.6.0 @capacitor/cli@8.6.0 @capacitor/ios@8.6.0 @capacitor/android@8.6.0 @capacitor/app@8.1.2 @capacitor/splash-screen@8.0.2 @capacitor/status-bar@8.0.4 @capgo/capacitor-native-biometric@8.9.1 @capacitor-community/in-app-review@8.0.0 @capacitor/assets@4.0.0
+
+added 157 packages in 8s
++ npm ls --depth=0
+tradestart-native@1.0.0 /Users/runner/work/journeyman/journeyman/native
+├── @capacitor-community/in-app-review@8.0.0
+├── @capacitor/android@8.6.0
+├── @capacitor/app@8.1.2
+├── @capacitor/assets@4.0.0
+├── @capacitor/cli@8.6.0
+├── @capacitor/core@8.6.0
+├── @capacitor/ios@8.6.0
+├── @capacitor/splash-screen@8.0.2
+├── @capacitor/status-bar@8.0.4
+├── @capgo/capacitor-native-biometric@8.9.1
+├── @emnapi/runtime@1.11.3 extraneous
+└── @img/sharp-wasm32@0.35.5 extraneous
+
++ node scripts/prepare-www.mjs
+fonts bundled: 15
+www ready: [ 'index.html', 'vendor' ] 16 font files
++ '[' -d ios ']'
++ npx cap add ios
+✔ Adding native Xcode project in ios in 23.99ms
+✔ add in 24.47ms
+✔ Copying web assets from www to ios/App/App/public in 9.44ms
+✔ Creating capacitor.config.json in ios/App/App in 513.96μs
+✔ copy ios in 22.75ms
+✔ Updating iOS plugins in 827.38μs
+[info] All Capacitor plugins have a Package.swift file and will be included in Package.swift
+[info] Writing Package.swift
+[info] Found 5 Capacitor plugins for ios:
+       @capacitor-community/in-app-review@8.0.0
+       @capacitor/app@8.1.2
+       @capacitor/splash-screen@8.0.2
+       @capacitor/status-bar@8.0.4
+       @capgo/capacitor-native-biometric@8.9.1
+✔ update ios in 19.79ms
+[success] ios platform added!
+Follow the Developer Workflow guide to get building:
+https://capacitorjs.com/docs/basics/workflow
++ node scripts/patch-native.mjs ios
+iOS Info.plist patched
++ gem install --user-install xcodeproj --no-document
+++ ruby -e 'print Gem.user_dir'
++ export PATH=/Users/runner/.local/share/gem/ruby/3.4.0/bin:/Users/runner/hostedtoolcache/node/22.23.5/arm64/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/lib/ruby/gems/3.4.0/bin:/opt/homebrew/opt/ruby@3.4/bin:/Users/runner/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/Users/runner/.cargo/bin:/usr/local/opt/curl/bin:/usr/local/bin:/usr/local/sbin:/Users/runner/bin:/Users/runner/.yarn/bin:/Users/runner/Library/Android/sdk/tools:/Users/runner/Library/Android/sdk/platform-tools:/Library/Frameworks/Python.framework/Versions/Current/bin:/Library/Frameworks/Mono.framework/Versions/Current/Commands:/usr/bin:/bin:/usr/sbin:/sbin:/Users/runner/.dotnet/tools
++ PATH=/Users/runner/.local/share/gem/ruby/3.4.0/bin:/Users/runner/hostedtoolcache/node/22.23.5/arm64/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/lib/ruby/gems/3.4.0/bin:/opt/homebrew/opt/ruby@3.4/bin:/Users/runner/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/Users/runner/.cargo/bin:/usr/local/opt/curl/bin:/usr/local/bin:/usr/local/sbin:/Users/runner/bin:/Users/runner/.yarn/bin:/Users/runner/Library/Android/sdk/tools:/Users/runner/Library/Android/sdk/platform-tools:/Library/Frameworks/Python.framework/Versions/Current/bin:/Library/Frameworks/Mono.framework/Versions/Current/Commands:/usr/bin:/bin:/usr/sbin:/sbin:/Users/runner/.dotnet/tools
++ ruby -e '
+  require "xcodeproj"
+  p = Xcodeproj::Project.open("ios/App/App.xcodeproj")
+  t = p.targets.find { |x| x.name == "App" }
+  g = p.main_group["App"]
+  unless g.files.any? { |f| f.path == "PrivacyInfo.xcprivacy" }
+    ref = g.new_reference("PrivacyInfo.xcprivacy")
+    t.resources_build_phase.add_file_reference(ref)
+    p.save
+    puts "Privacy manifest added to the app"
+  end'
+Privacy manifest added to the app
++ npx capacitor-assets generate --ios --iconBackgroundColor '#1A2326' --splashBackgroundColor '#1A2326' --splashBackgroundColorDark '#0B1012'
+Generating assets for ios
+CREATE ios icon /Users/runner/work/journeyman/journeyman/native/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png (2.38 MB)
+CREATE ios splash /Users/runner/work/journeyman/journeyman/native/ios/App/App/Assets.xcassets/Splash.imageset/Default@1x~universal~anyany.png (2.06 MB)
+CREATE ios splash /Users/runner/work/journeyman/journeyman/native/ios/App/App/Assets.xcassets/Splash.imageset/Default@2x~universal~anyany.png (2.06 MB)
+CREATE ios splash /Users/runner/work/journeyman/journeyman/native/ios/App/App/Assets.xcassets/Splash.imageset/Default@3x~universal~anyany.png (2.06 MB)
+CREATE ios splash-dark /Users/runner/work/journeyman/journeyman/native/ios/App/App/Assets.xcassets/Splash.imageset/Default@1x~universal~anyany-dark.png (2.06 MB)
+CREATE ios splash-dark /Users/runner/work/journeyman/journeyman/native/ios/App/App/Assets.xcassets/Splash.imageset/Default@2x~universal~anyany-dark.png (2.06 MB)
+CREATE ios splash-dark /Users/runner/work/journeyman/journeyman/native/ios/App/App/Assets.xcassets/Splash.imageset/Default@3x~universal~anyany-dark.png (2.06 MB)
+
+
+Totals:
+ios: 7 generated, 14.77 MB total
++ npx cap sync ios
+✔ Copying web assets from www to ios/App/App/public in 10.10ms
+✔ Creating capacitor.config.json in ios/App/App in 1.24ms
+✔ copy ios in 23.90ms
+✔ Updating iOS plugins in 622.50μs
+[info] All Capacitor plugins have a Package.swift file and will be included in Package.swift
+[info] Writing Package.swift
+[info] Found 5 Capacitor plugins for ios:
+       @capacitor-community/in-app-review@8.0.0
+       @capacitor/app@8.1.2
+       @capacitor/splash-screen@8.0.2
+       @capacitor/status-bar@8.0.4
+       @capgo/capacitor-native-biometric@8.9.1
+✔ update ios in 19.71ms
+[info] Sync finished in 0.059s
++ cd ios/App
++ '[' -d App.xcworkspace ']'
++ T=(-project App.xcodeproj)
++ echo -project App.xcodeproj
++ xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -quiet build
+2026-11-28 18:33:56.682 xcodebuild[2038:9570] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+/* com.apple.actool.document.warnings */
+/Users/runner/work/journeyman/journeyman/native/ios/App/App/Assets.xcassets:./Splash.imageset/(null)[2d][splash-2732x2732-1.png]: warning: The image set "Splash" has 3 unassigned children.
+/Users/runner/work/journeyman/journeyman/native/ios/App/App/Assets.xcassets:./Splash.imageset/(null)[2d][splash-2732x2732-1.png]: warning: The image set "Splash" has 3 unassigned children.
+/* com.apple.actool.compilation-results */
+/Users/runner/Library/Developer/Xcode/DerivedData/App-crlmeqkiizenqbehnjnsujcnztqp/Build/Intermediates.noindex/App.build/Debug-iphonesimulator/App.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/Users/runner/Library/Developer/Xcode/DerivedData/App-crlmeqkiizenqbehnjnsujcnztqp/Build/Intermediates.noindex/App.build/Debug-iphonesimulator/App.build/DerivedSources/GeneratedAssetSymbols.h
+/Users/runner/Library/Developer/Xcode/DerivedData/App-crlmeqkiizenqbehnjnsujcnztqp/Build/Intermediates.noindex/App.build/Debug-iphonesimulator/App.build/DerivedSources/GeneratedAssetSymbols.swift
+
+/* com.apple.actool.document.warnings */
+/Users/runner/work/journeyman/journeyman/native/ios/App/App/Assets.xcassets:./Splash.imageset/(null)[2d][splash-2732x2732-1.png]: warning: The image set "Splash" has 3 unassigned children.
+/Users/runner/work/journeyman/journeyman/native/ios/App/App/Assets.xcassets:./Splash.imageset/(null)[2d][splash-2732x2732-1.png]: warning: The image set "Splash" has 3 unassigned children.
+/Users/runner/work/journeyman/journeyman/native/ios/App/App/Assets.xcassets:./Splash.imageset/(null)[2d][splash-2732x2732-1.png]: warning: The image set "Splash" has 3 unassigned children.
+/* com.apple.actool.compilation-results */
+/Users/runner/Library/Developer/Xcode/DerivedData/App-crlmeqkiizenqbehnjnsujcnztqp/Build/Intermediates.noindex/App.build/Debug-iphonesimulator/App.build/assetcatalog_generated_info.plist_thinned
+/Users/runner/Library/Developer/Xcode/DerivedData/App-crlmeqkiizenqbehnjnsujcnztqp/Build/Intermediates.noindex/App.build/Debug-iphonesimulator/App.build/assetcatalog_output/thinned/AppIcon60x60@2x.png
+/Users/runner/Library/Developer/Xcode/DerivedData/App-crlmeqkiizenqbehnjnsujcnztqp/Build/Intermediates.noindex/App.build/Debug-iphonesimulator/App.build/assetcatalog_output/thinned/AppIcon76x76@2x~ipad.png
+/Users/runner/Library/Developer/Xcode/DerivedData/App-crlmeqkiizenqbehnjnsujcnztqp/Build/Intermediates.noindex/App.build/Debug-iphonesimulator/App.build/assetcatalog_output/thinned/Assets.car
+
++ echo 'IOS SIMULATOR BUILD OK'
+IOS SIMULATOR BUILD OK
+key check: start line present=False, end line present=False, line breaks in secret=3, key size=150 bytes (a normal Apple key is about 138)
+2026-11-28 18:35:14.511 xcodebuild[4412:16862] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+/* com.apple.actool.document.warnings */
+/Users/runner/work/journeyman/journeyman/native/ios/App/App/Assets.xcassets:./Splash.imageset/(null)[2d][splash-2732x2732-1.png]: warning: The image set "Splash" has 3 unassigned children.
+/Users/runner/work/journeyman/journeyman/native/ios/App/App/Assets.xcassets:./Splash.imageset/(null)[2d][splash-2732x2732-1.png]: warning: The image set "Splash" has 3 unassigned children.
+/* com.apple.actool.compilation-results */
+/Users/runner/Library/Developer/Xcode/DerivedData/App-crlmeqkiizenqbehnjnsujcnztqp/Build/Intermediates.noindex/ArchiveIntermediates/App/IntermediateBuildFilesPath/App.build/Release-iphoneos/App.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/Users/runner/Library/Developer/Xcode/DerivedData/App-crlmeqkiizenqbehnjnsujcnztqp/Build/Intermediates.noindex/ArchiveIntermediates/App/IntermediateBuildFilesPath/App.build/Release-iphoneos/App.build/DerivedSources/GeneratedAssetSymbols.h
+/Users/runner/Library/Developer/Xcode/DerivedData/App-crlmeqkiizenqbehnjnsujcnztqp/Build/Intermediates.noindex/ArchiveIntermediates/App/IntermediateBuildFilesPath/App.build/Release-iphoneos/App.build/DerivedSources/GeneratedAssetSymbols.swift
+
+/* com.apple.actool.document.warnings */
+/Users/runner/work/journeyman/journeyman/native/ios/App/App/Assets.xcassets:./Splash.imageset/(null)[2d][splash-2732x2732-1.png]: warning: The image set "Splash" has 3 unassigned children.
+/Users/runner/work/journeyman/journeyman/native/ios/App/App/Assets.xcassets:./Splash.imageset/(null)[2d][splash-2732x2732-1.png]: warning: The image set "Splash" has 3 unassigned children.
+/Users/runner/work/journeyman/journeyman/native/ios/App/App/Assets.xcassets:./Splash.imageset/(null)[2d][splash-2732x2732-1.png]: warning: The image set "Splash" has 3 unassigned children.
+/* com.apple.actool.compilation-results */
+/Users/runner/Library/Developer/Xcode/DerivedData/App-crlmeqkiizenqbehnjnsujcnztqp/Build/Intermediates.noindex/ArchiveIntermediates/App/IntermediateBuildFilesPath/App.build/Release-iphoneos/App.build/assetcatalog_generated_info.plist_thinned
+/Users/runner/Library/Developer/Xcode/DerivedData/App-crlmeqkiizenqbehnjnsujcnztqp/Build/Intermediates.noindex/ArchiveIntermediates/App/IntermediateBuildFilesPath/App.build/Release-iphoneos/App.build/assetcatalog_output/thinned/AppIcon60x60@2x.png
+/Users/runner/Library/Developer/Xcode/DerivedData/App-crlmeqkiizenqbehnjnsujcnztqp/Build/Intermediates.noindex/ArchiveIntermediates/App/IntermediateBuildFilesPath/App.build/Release-iphoneos/App.build/assetcatalog_output/thinned/AppIcon76x76@2x~ipad.png
+/Users/runner/Library/Developer/Xcode/DerivedData/App-crlmeqkiizenqbehnjnsujcnztqp/Build/Intermediates.noindex/ArchiveIntermediates/App/IntermediateBuildFilesPath/App.build/Release-iphoneos/App.build/assetcatalog_output/thinned/Assets.car
+
+2026-11-28 18:35:55.636 xcodebuild[6196:22144] [MT] IDEDistribution: -[IDEDistributionLogging _createLoggingBundleAtPath:]: Created bundle at path "/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/App_2026-11-28_18-35-55.617.xcdistributionlogs".
+2026-11-28 18:36:12.685 xcodebuild[6196:22144] Starting upload
+2026-11-28 18:36:14.256 xcodebuild[6196:22201] Progress 0%: Making copy of ‘App.ipa’…
+2026-11-28 18:36:14.257 xcodebuild[6196:22201] Progress 0%: Making copy of ‘App.ipa’…
+2026-11-28 18:36:14.258 xcodebuild[6196:22201] Progress 0%: Preparing to upload ‘App.ipa’…
+2026-11-28 18:36:42.211 xcodebuild[6196:22198] Progress 0%: Analyzing package…
+2026-11-28 18:36:43.538 xcodebuild[6196:22198] Progress 0%: Sending analysis to App Store Connect…
+2026-11-28 18:36:44.905 xcodebuild[6196:22198] Progress 0%: Waiting for App Store Connect analysis response…
+2026-11-28 18:36:46.730 xcodebuild[6196:22198] Progress 0%: Waiting for App Store Connect analysis response…
+2026-11-28 18:37:03.667 xcodebuild[6196:22198] Progress 0%: Sending SPI analysis to App Store Connect…
+2026-11-28 18:37:04.441 xcodebuild[6196:22198] Progress 0%: Waiting for App Store Connect SPI analysis response…
+2026-11-28 18:37:06.136 xcodebuild[6196:22198] Progress 0%: Waiting for App Store Connect SPI analysis response…
+2026-11-28 18:37:22.080 xcodebuild[6196:22198] Progress 0%: Requesting upload instructions from App Store Connect…
+2026-11-28 18:37:23.178 xcodebuild[6196:22198] Progress 0%: Preparing file for upload to App Store Connect…
+2026-11-28 18:37:23.190 xcodebuild[6196:22198] Progress 0%: Preparing file for upload to App Store Connect…
+2026-11-28 18:37:23.192 xcodebuild[6196:22198] Progress 0%: Uploading to App Store Connect…
+2026-11-28 18:37:23.320 xcodebuild[6196:22198] Progress 53%: Uploading to App Store Connect…
+2026-11-28 18:37:23.320 xcodebuild[6196:22198] Progress 53%: Uploading to App Store Connect…
+2026-11-28 18:37:23.932 xcodebuild[6196:22198] Progress 96%: Uploading to App Store Connect…
+2026-11-28 18:37:23.932 xcodebuild[6196:22198] Progress 96%: Uploading to App Store Connect…
+2026-11-28 18:37:24.310 xcodebuild[6196:22198] Progress 96%: Completing upload…
+2026-11-28 18:37:25.950 xcodebuild[6196:22198] Progress 96%: Waiting for package to begin processing…
+2026-11-28 18:37:26.267 xcodebuild[6196:22198] Progress 96%: Uploaded package is processing.
+2026-11-28 18:37:26.276 xcodebuild[6196:22198] Progress 96%: Upload succeeded.
+warning: exportArchive App Store Connect Warning. SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution.
+
+Uploaded App
+** EXPORT SUCCEEDED **
+
+UPLOADED TradeStart 1.0.0 (104) to App Store Connect. It appears in TestFlight after Apple finishes processing (usually 10-30 minutes).
