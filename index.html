@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTtaZT26q/h9dTc029wY4KvFWOgthc8CbE6SbtS1M2Y='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src https://lkephslogarnrmfkkiry.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tsYI/EinJOBSMtij5AduRdm9Giq6reeQDgSVwztVRIU='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src https://lkephslogarnrmfkkiry.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>TradeStart</title>
@@ -244,8 +244,8 @@ const CFG = Object.assign({
   url: 'https://lkephslogarnrmfkkiry.supabase.co',
   key: 'sb_publishable_9SZxAuGkjOlJqWWnSmpsKA_rM1DWEgq',
   support: 'info@coastlinecode.com',
-  privacyUrl: 'https://coastlinecode.com/tradestart/privacy',
-  termsUrl: 'https://coastlinecode.com/tradestart/terms'
+  privacyUrl: 'https://biehl11b.github.io/journeyman/privacy.html',
+  termsUrl: 'https://biehl11b.github.io/journeyman/terms.html'
 }, window.JM_CONFIG || {});
 
 /* ---------------- storage (wrapped: can throw in private windows) ------- */
@@ -1567,7 +1567,12 @@ async function maybeAskReview() {
 function nativeStart() {
   if (!NATIVE) return;
   document.documentElement.classList.add('native');
-  try { const SB = plugin('StatusBar'); if (SB) { SB.setStyle({ style: 'DARK' }).catch(() => {}); SB.setBackgroundColor && SB.setBackgroundColor({ color: '#1C2226' }).catch(() => {}); } } catch (e) { /* older phone */ }
+  // iPhone: the page's dark header runs up behind the clock, so use light status-bar text.
+  // Android draws its own light strip above the app, so use dark text there.
+  try {
+    const SB = plugin('StatusBar'), android = window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android';
+    if (SB) SB.setStyle({ style: android ? 'LIGHT' : 'DARK' }).catch(() => {});
+  } catch (e) { /* older phone */ }
   try { const SP = plugin('SplashScreen'); if (SP) setTimeout(() => SP.hide().catch(() => {}), 200); } catch (e) { /* no splash */ }
   bioCheck();
 }

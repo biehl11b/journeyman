@@ -1158,7 +1158,12 @@ async function maybeAskReview() {
 function nativeStart() {
   if (!NATIVE) return;
   document.documentElement.classList.add('native');
-  try { const SB = plugin('StatusBar'); if (SB) { SB.setStyle({ style: 'DARK' }).catch(() => {}); SB.setBackgroundColor && SB.setBackgroundColor({ color: '#1C2226' }).catch(() => {}); } } catch (e) { /* older phone */ }
+  // iPhone: the page's dark header runs up behind the clock, so use light status-bar text.
+  // Android draws its own light strip above the app, so use dark text there.
+  try {
+    const SB = plugin('StatusBar'), android = window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android';
+    if (SB) SB.setStyle({ style: android ? 'LIGHT' : 'DARK' }).catch(() => {});
+  } catch (e) { /* older phone */ }
   try { const SP = plugin('SplashScreen'); if (SP) setTimeout(() => SP.hide().catch(() => {}), 200); } catch (e) { /* no splash */ }
   bioCheck();
 }

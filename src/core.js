@@ -10,8 +10,8 @@ const CFG = Object.assign({
   url: 'https://lkephslogarnrmfkkiry.supabase.co',
   key: 'sb_publishable_9SZxAuGkjOlJqWWnSmpsKA_rM1DWEgq',
   support: 'info@coastlinecode.com',
-  privacyUrl: 'https://coastlinecode.com/tradestart/privacy',
-  termsUrl: 'https://coastlinecode.com/tradestart/terms'
+  privacyUrl: 'https://biehl11b.github.io/journeyman/privacy.html',
+  termsUrl: 'https://biehl11b.github.io/journeyman/terms.html'
 }, window.JM_CONFIG || {});
 
 /* ---------------- storage (wrapped: can throw in private windows) ------- */
