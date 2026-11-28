@@ -201,6 +201,14 @@ check("Can't create messages directly", "L1", f"insert into notifications(user_i
 check("Can't mark someone else's read", "L3", count("update notifications set read_at=now() returning 1"), "0")
 check("Learner turns off email copies", "L1", count("update profiles set email_updates=false where id=auth.uid() returning 1"), "1")
 
+print("\nBest time to reach")
+check("Learner picks best times and text", "L1", count("update profiles set contact_times='{morning,evening}', contact_method='text' where id=auth.uid() returning 1"), "1")
+check("Only real time choices are allowed", "L1", "update profiles set contact_times='{midnight}' where id=auth.uid()", "fail")
+check("Only call, text or either", "L1", "update profiles set contact_method='fax' where id=auth.uid()", "fail")
+check("Shop sets its best times", "shopA", count("update shops set contact_times='{morning}', contact_method='call' where owner_id=auth.uid() returning 1"), "1")
+check("Shop that got the application sees the learner's preference", "shopA", f"select contact_method from profiles where id='{U['L1']}'", "text")
+check("Can't change someone else's", "L3", count(f"update profiles set contact_method='call' where id='{U['L1']}' returning 1"), "0")
+
 print("\nTwo-factor login")
 run(None, f"insert into auth.mfa_factors(user_id,status) values ('{U['L3']}','verified')")
 check("With 2-factor on, password alone can't read their data", "L3", count("select 1 from profiles where id=auth.uid()"), "0")

@@ -106,7 +106,7 @@ async function loadLearner() {
   const uid = api.session.user.id;
   const [jobs, shops, apps, aps, blocks, notes] = await Promise.all([
     api.get('jobs?select=*&order=created_at.desc'),
-    api.get('shops?select=id,name,town,phone,owner_id,verified,va_program,college_program'),
+    api.get('shops?select=id,name,town,phone,owner_id,verified,va_program,college_program,contact_times,contact_method'),
     api.get('applications?select=*&learner_id=eq.' + enc(uid) + '&order=created_at.desc'),
     api.get('apprenticeships?select=*&learner_id=eq.' + enc(uid) + '&active=eq.true&order=created_at.desc'),
     api.get('blocks?select=*'),
@@ -276,6 +276,36 @@ function progVals(pre) {
 }
 const progChips = sh => (sh && sh.college_program === 'approved' ? '<span class="chip gi">Registered apprenticeship</span>' : '');
 
+/* ---------------- best time to reach ----------------------------------- */
+const TIMES = [['morning', 'Morning'], ['midday', 'Midday'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['anytime', 'Anytime']];
+const METHODS = [['call', 'Call'], ['text', 'Text'], ['either', 'Either']];
+function contactPicker(pre, times, method, who) {
+  const t = times || [], m = method || 'either';
+  return `<fieldset class="prog"><legend>Best time to reach ${who || 'me'} <span class="muted small">(pick any)</span></legend>
+    <div class="checks">${TIMES.map(([v, l]) => `<label><input type="checkbox" class="${pre}-time" value="${v}" ${t.includes(v) ? 'checked' : ''}> ${l}</label>`).join('')}</div></fieldset>
+  <fieldset class="prog"><legend>Call or text?</legend>
+    <div class="filter" role="radiogroup">${METHODS.map(([v, l]) => `<label class="pill"><input type="radio" name="${pre}-method" value="${v}" ${m === v ? 'checked' : ''}> ${l}</label>`).join('')}</div></fieldset>`;
+}
+function contactVals(pre) {
+  let times = [...document.querySelectorAll('.' + pre + '-time:checked')].map(x => x.value);
+  if (times.includes('anytime')) times = ['anytime'];
+  const r = document.querySelector(`input[name="${pre}-method"]:checked`);
+  return { contact_times: times, contact_method: r ? r.value : 'either' };
+}
+function contactText(times, method) {
+  const t = times || [];
+  const when = !t.length ? '' : t.includes('anytime') ? 'Anytime' : t.map(x => (TIMES.find(y => y[0] === x) || [x, x])[1]).join(', ');
+  const how = method === 'call' ? 'Prefers a call' : method === 'text' ? 'Prefers a text' : 'Call or text';
+  return when ? `${how} · Best: ${when}` : how;
+}
+const digits = p => String(p || '').replace(/[^\d+]/g, '');
+function contactBox(phone, times, method, label) {
+  if (!phone) return '';
+  return `<div class="card stack contact-box"><div class="between"><span class="label">${label}</span><span class="small sel nowrap">${esc(phone)}</span></div>
+    <p class="small muted">${esc(contactText(times, method))}</p>
+    <div class="row">${method !== 'text' ? `<a class="btn sm" href="tel:${esc(digits(phone))}">Call</a>` : ''}<a class="btn ${method === 'text' ? '' : 'ghost '}sm" href="sms:${esc(digits(phone))}">Text</a>${method === 'text' ? `<a class="btn ghost sm" href="tel:${esc(digits(phone))}">Call</a>` : ''}</div></div>`;
+}
+
 /* ---------------- onboarding ------------------------------------------- */
 function onboard() {
   const role = S.pickRole || 'learner';
@@ -293,6 +323,7 @@ function onboard() {
       <div class="two"><div class="field"><label for="ob-town">Town</label><input id="ob-town" list="towns" maxlength="60" value="${esc(S.me.town)}" required></div>
       <div class="field"><label for="ob-phone">Business phone</label><input id="ob-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" required></div></div>
       <div class="field"><label for="ob-lic">State contractor license number <span class="muted">(if you have one)</span></label><input id="ob-lic" maxlength="60"></div>
+      ${contactPicker('ob', [], 'either', 'the shop')}
       ${programQs('ob')}
       <button class="btn block" type="submit" ${S.busy ? 'disabled' : ''}>Create my shop</button>
     </form><button type="button" class="btn ghost block" data-act="sign-out">Sign out</button>`;
@@ -306,6 +337,7 @@ function onboard() {
       <div class="two"><div class="field"><label for="ob-town">Town</label><input id="ob-town" list="towns" maxlength="60" required></div>
       <div class="field"><label for="ob-phone">Business phone</label><input id="ob-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" required></div></div>
       <div class="field"><label for="ob-lic">State contractor license number <span class="muted">(if you have one)</span></label><input id="ob-lic" maxlength="60"></div>
+      ${contactPicker('ob', [], 'either', 'the shop')}
       ${programQs('ob')}
       ${adult}${legal}
       <button class="btn block" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Saving…' : 'Create my shop'}</button>
@@ -316,7 +348,8 @@ function onboard() {
   <form class="stack-lg" id="ob-form" novalidate>${townList}
     <div class="field"><label for="ob-name">Your name</label><input id="ob-name" autocomplete="name" maxlength="80" required></div>
     <div class="two"><div class="field"><label for="ob-town">Town</label><input id="ob-town" list="towns" maxlength="60" required></div>
-    <div class="field"><label for="ob-phone">Phone <span class="muted">(so shops can call)</span></label><input id="ob-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30"></div></div>
+    <div class="field"><label for="ob-phone">Phone <span class="muted">(so shops can reach you)</span></label><input id="ob-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30"></div></div>
+    ${contactPicker('ob', [], 'either')}
     <div class="field"><label>Trades you're interested in</label>${tradeChecks('ob-trade')}</div>
     <div class="stack">
       <label class="row small" style="font-weight:600"><input type="checkbox" id="ob-lic" style="accent-color:var(--accent);width:20px;height:20px;flex:none"> I have a driver's license</label>
@@ -383,16 +416,17 @@ function jobDetail(id) {
   else {
     const msg = {
       applied: `Applied ${ago(app.created_at).toLowerCase()}. ${esc(sh.name || 'The shop')} can see your profile now.`,
-      invited: `${esc(sh.name || 'The shop')} wants to interview you. They'll call you${S.me.phone ? ' at ' + esc(S.me.phone) : ''}.${sh.phone ? ' You can also reach them at ' + esc(sh.phone) + '.' : ''}`,
-      hired: 'You got the job. Your hours will show up under Hours once the shop sets up tracking.',
+      invited: `${esc(sh.name || 'The shop')} wants to interview you. They'll reach out${S.me.phone ? ' at ' + esc(S.me.phone) : ''}, or you can contact them below.`,
+      hired: 'You got the job. Your hours will show up under My hours once the shop sets up tracking.',
       declined: `${esc(sh.name || 'The shop')} went with someone else this time.`,
       withdrawn: 'You withdrew this application.'
     }[app.status];
     action = `<div class="card stack"><div>${statusChip(app.status)}</div><p>${msg}</p>
+      ${['invited', 'hired'].includes(app.status) ? contactBox(sh.phone, sh.contact_times, sh.contact_method, 'Reach ' + esc(sh.name || 'the shop')) : ''}
       ${app.status === 'invited' && !S.me.phone ? '<button type="button" class="link" data-act="account">Add your phone number</button>' : ''}
       ${['applied', 'invited'].includes(app.status) ? `<button type="button" class="btn ghost sm" data-act="withdraw" data-id="${esc(app.id)}">Withdraw application</button>` : ''}</div>`;
   }
-  return `${back('Openings')}
+  return `${back('Jobs')}
   <div class="stack"><div class="chips"><span class="chip">${t.name}</span>${j.gi_bill ? '<span class="chip gi">GI Bill eligible</span>' : ''}${progChips(S.shops[j.shop_id])}</div>
   <h1 class="h1">${esc(j.title)}</h1><p class="muted">${esc(sh.name || 'Shop')} · ${esc(j.town)}</p></div>
   <div class="card stack">
@@ -522,10 +556,11 @@ function personDetail(appId) {
   <div class="chips">${statusChip(a.status)}${(p.trades || []).map(t => `<span class="chip">${TRADES[t] ? TRADES[t].name : esc(t)}</span>`).join('')}${p.is_veteran ? '<span class="chip gi">Veteran</span>' : ''}</div>
   <section class="card stack">
     <div class="between"><span class="label">Applied for</span><span class="small">${esc(j.title || '')}</span></div>
-    <div class="between"><span class="label">Phone</span><span class="small sel">${p.phone ? esc(p.phone) : '<span class="muted">Not added</span>'}</span></div>
+    ${p.phone ? '' : '<div class="between"><span class="label">Phone</span><span class="small muted">Not added</span></div>'}
     <div class="between"><span class="label">Driver's license</span><span class="small">${p.has_license ? 'Yes' : 'No'}</span></div>
     ${p.tools ? `<div class="between"><span class="label">Tools</span><span class="small">${esc(p.tools)}</span></div>` : ''}
   </section>
+  ${['withdrawn', 'declined'].includes(a.status) ? '' : contactBox(p.phone, p.contact_times, p.contact_method, 'Reach ' + esc((p.full_name || 'them').split(' ')[0]))}
   ${p.about ? `<section class="stack"><h2 class="h2">About</h2><p>${esc(p.about)}</p></section>` : ''}
   ${actions}
   <div class="row wrap" style="justify-content:center">
@@ -655,6 +690,7 @@ function accountView() {
     <div class="field"><label for="ac-name">Your name</label><input id="ac-name" maxlength="80" value="${esc(p.full_name)}"></div>
     ${learner ? `<div class="two"><div class="field"><label for="ac-town">Town</label><input id="ac-town" list="towns" maxlength="60" value="${esc(p.town)}"></div>
       <div class="field"><label for="ac-phone">Phone</label><input id="ac-phone" type="tel" maxlength="30" value="${esc(p.phone || '')}"></div></div>
+      ${contactPicker('ac', p.contact_times, p.contact_method)}
       <div class="field"><label>Trades you're interested in</label>${tradeChecks('ac-trade', p.trades)}</div>
       <label class="row small" style="font-weight:600"><input type="checkbox" id="ac-lic" ${p.has_license ? 'checked' : ''} style="accent-color:var(--accent);width:20px;height:20px;flex:none"> I have a driver's license</label>
       <label class="row small" style="font-weight:600"><input type="checkbox" id="ac-vet" ${p.is_veteran ? 'checked' : ''} style="accent-color:var(--accent);width:20px;height:20px;flex:none"> I'm a veteran</label>
@@ -664,6 +700,7 @@ function accountView() {
       <div class="two"><div class="field"><label for="ac-town">Town</label><input id="ac-town" list="towns" maxlength="60" value="${esc(S.shop ? S.shop.town : p.town)}"></div>
       <div class="field"><label for="ac-phone">Business phone</label><input id="ac-phone" type="tel" maxlength="30" value="${esc(S.shop ? S.shop.phone || '' : '')}"></div></div>
       <div class="field"><label for="ac-lic">Contractor license number</label><input id="ac-lic" maxlength="60" value="${esc(S.shop ? S.shop.license_number || '' : '')}"></div>
+      ${contactPicker('ac', S.shop && S.shop.contact_times, S.shop && S.shop.contact_method, 'the shop')}
       ${programQs('ac', S.shop)}`}
     <button class="btn block" type="submit" ${S.busy ? 'disabled' : ''}>Save changes</button>
   </form>
@@ -919,7 +956,7 @@ document.addEventListener('submit', async e => {
     if (!shopName) { toast('Add your business name'); return; }
     if (!town) { toast('Add your town'); return; }
     if (phone.replace(/\D/g, '').length < 10) { toast('Add a business phone so we can verify your shop'); return; }
-    const progs = progVals('ob');
+    const progs = Object.assign(progVals('ob'), contactVals('ob'));
     await act(() => api.insert('shops', Object.assign({ owner_id: uid, name: shopName, town, phone, license_number: lic || null }, progs)), 'Shop created. We\'ll verify your business, usually within 1 business day.');
     S.tab = 'home';
     return;
@@ -934,9 +971,9 @@ document.addEventListener('submit', async e => {
     if (role === 'shop' && phone.replace(/\D/g, '').length < 10) { toast('Add a business phone so we can verify your shop'); return; }
     if (!checked('ob-adult')) { toast('TradeStart is for adults 18 and older'); return; }
     const profile = { id: uid, role, full_name: name, town, adult_confirmed: true, phone: phone || null };
-    if (role === 'learner') Object.assign(profile, { trades: [...document.querySelectorAll('.ob-trade:checked')].map(x => x.value), has_license: checked('ob-lic'), is_veteran: checked('ob-vet'), tools: val('ob-tools') || null, about: val('ob-about') || null });
+    if (role === 'learner') Object.assign(profile, contactVals('ob'), { trades: [...document.querySelectorAll('.ob-trade:checked')].map(x => x.value), has_license: checked('ob-lic'), is_veteran: checked('ob-vet'), tools: val('ob-tools') || null, about: val('ob-about') || null });
     else profile.phone = null;
-    const progs = progVals('ob');
+    const progs = Object.assign(progVals('ob'), contactVals('ob'));
     await act(async () => {
       await api.insert('profiles', profile);
       if (role === 'shop') await api.insert('shops', Object.assign({ owner_id: uid, name: shopName, town, phone, license_number: lic || null }, progs));
@@ -998,8 +1035,8 @@ document.addEventListener('submit', async e => {
   if (f.id === 'acct-form') {
     const name = val('ac-name'), town = val('ac-town');
     if (!name || !town) { toast('Name and town are required'); return; }
-    const learnerPatch = S.me.role === 'learner' ? { full_name: name, town, phone: val('ac-phone') || null, trades: [...document.querySelectorAll('.ac-trade:checked')].map(x => x.value), has_license: checked('ac-lic'), is_veteran: checked('ac-vet'), tools: val('ac-tools') || null, about: val('ac-about') || null } : null;
-    const shopPatch = S.me.role === 'shop' && S.shop ? { name: val('ac-shop') || S.shop.name, town, phone: val('ac-phone') || null, license_number: val('ac-lic') || null, ...progVals('ac') } : null;
+    const learnerPatch = S.me.role === 'learner' ? { full_name: name, town, phone: val('ac-phone') || null, ...contactVals('ac'), trades: [...document.querySelectorAll('.ac-trade:checked')].map(x => x.value), has_license: checked('ac-lic'), is_veteran: checked('ac-vet'), tools: val('ac-tools') || null, about: val('ac-about') || null } : null;
+    const shopPatch = S.me.role === 'shop' && S.shop ? { name: val('ac-shop') || S.shop.name, town, phone: val('ac-phone') || null, license_number: val('ac-lic') || null, ...progVals('ac'), ...contactVals('ac') } : null;
     await act(async () => {
       if (learnerPatch) await api.update('profiles?id=eq.' + enc(uid), learnerPatch);
       else {

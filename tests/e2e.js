@@ -136,6 +136,8 @@ async function signIn(page, email, roleBtn) {
     expect((await shop.getAttribute('a:has-text("Mississippi Apprenticeship Program")', 'href')).startsWith('https://www.mdes.ms.gov/'), 'MAP link wrong');
     expect(await shop.getAttribute('a:has-text("MGCCC")', 'target') === '_blank', 'links should open a new tab');
     expect(await shop.isChecked('input[name=ob-va][value=no]'), 'default should be Not right now');
+    await shop.check('.ob-time[value=morning]');
+    await shop.check('input[name=ob-method][value=call]');
     await shop.check('input[name=ob-va][value=approved]');
     await shop.check('input[name=ob-col][value=interested]');
     await shot(shop, '02b-shop-programs');
@@ -159,6 +161,7 @@ async function signIn(page, email, roleBtn) {
     await shot(shop, '03-shop-unverified');
     expect(psql("select verified from shops where name='Sound Side Heating & Air'") === 'f', 'shop not saved unverified');
     expect(psql("select va_program||','||college_program from shops where name='Sound Side Heating & Air'") === 'approved,interested', 'program answers not saved');
+    expect(psql("select contact_method||':'||array_to_string(contact_times, ',') from shops where name='Sound Side Heating & Air'") === 'call:morning', 'shop contact preference not saved');
     expect((await shop.textContent('.brand')).includes('TradeStart'), 'app name not TradeStart');
   });
   await step('Unverified shop sees no post form', async () => {
@@ -227,6 +230,8 @@ async function signIn(page, email, roleBtn) {
     await learner.fill('#ob-phone', '228-555-0142');
     await learner.check('.ob-trade[value=hvac]');
     await learner.check('#ob-lic'); await learner.check('#ob-vet');
+    await learner.check('.ob-time[value=afternoon]'); await learner.check('.ob-time[value=evening]');
+    await learner.check('input[name=ob-method][value=text]');
     await learner.fill('#ob-about', 'Helped my uncle with roofing two summers.');
     await learner.check('#ob-adult');
     await shot(learner, '05-learner-onboard');
@@ -288,6 +293,9 @@ async function signIn(page, email, roleBtn) {
     await tab(shop, 'people');
     await shop.click('[data-act=open-person]');
     await see(shop, '228-555-0142');
+    await see(shop, 'Prefers a text · Best: Afternoon, Evening');
+    expect(await shop.getAttribute('.contact-box a:has-text("Text")', 'href') === 'sms:2285550142', 'text button wrong');
+    expect(await shop.getAttribute('.contact-box a:has-text("Call")', 'href') === 'tel:2285550142', 'call button wrong');
     expect((await shop.textContent('h1')).includes('<img'), 'name not shown as text');
     expect(await shop.$$eval('main img', x => x.length) === 0, 'injected image rendered');
     await shot(shop, '08-applicant');
@@ -304,9 +312,13 @@ async function signIn(page, email, roleBtn) {
     await tab(learner, 'msgs');
     await see(learner, "You're hired!");
     await see(learner, 'Sound Side Heating & Air wants to interview you');
+    await see(learner, 'You can also reach them at (228) 555-0100. (Prefers a call · Best: morning)');
     await shot(learner, '07c-learner-messages');
     await learner.click('.note-item:has-text("hired")');
     await see(learner, 'Apprentice HVAC Tech');
+    await see(learner, 'Reach Sound Side Heating & Air');
+    expect(await learner.getAttribute('.contact-box a:has-text("Call")', 'href') === 'tel:2285550100', 'shop call button wrong');
+    await shot(learner, '07d-shop-contact');
     await learner.click('.back'); await settled(learner);
   });
   await step('Shop starts hours tracking with prior hours and starter skills', async () => {
