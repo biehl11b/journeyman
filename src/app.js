@@ -9,22 +9,25 @@ const TRADES = {
   weld: { name: 'Welding', full: 'Welder / Fabricator', start: '$16–20/hr', top: '$27–40/hr', goal: 2000, path: 'Shop training and weld tests. Certifications come test by test, so pay can climb fast.', blurb: 'Shipyards, fab shops and pipelines. Pay goes up with every weld cert you pass.',
     skills: ['Safety: hot work and ventilation', 'Set up a MIG machine', 'Flat and horizontal fillet welds', 'Stick weld vertical-up', 'Read weld symbols on a print', 'Pass a 1G plate test'] },
   carp: { name: 'Carpentry', full: 'Carpenter / Builder', start: '$14–17/hr', top: '$24–32/hr', goal: 6000, path: 'Learn on crews over 2–4 years. Many move up to lead carpenter or start a building business.', blurb: 'Frame houses, build decks and remodel. You see what you built at the end of every day.',
-    skills: ['Safety: saws, nailers and fall protection', 'Measure and cut to a line', 'Frame a wall', 'Hang and finish a door', 'Build deck framing to code', 'Read a set of house plans'] }
+    skills: ['Safety: saws, nailers and fall protection', 'Measure and cut to a line', 'Frame a wall', 'Hang and finish a door', 'Build deck framing to code', 'Read a set of house plans'] },
+  auto: { name: 'Automotive', full: 'Auto Technician', start: '$13–17/hr', top: '$26–35/hr', goal: 4000, path: 'Start as a lube or helper tech. About 2 years of work qualifies you for ASE certification tests, and each one you pass brings more pay.', blurb: 'Everybody on the coast drives. Dealerships and repair shops in every town need techs who can find the problem.',
+    skills: ['Safety: lifts, jacks and shop chemicals', 'Oil change and multi-point inspection', 'Rotate, balance and patch tires', 'Replace brake pads and rotors', 'Read trouble codes with a scan tool', 'Pass an ASE test (A5 Brakes)'] }
 };
-const KEYS = ['hvac', 'elec', 'plumb', 'weld', 'carp'];
+const KEYS = ['hvac', 'elec', 'plumb', 'weld', 'carp', 'auto'];
 const TOWNS = ['Bay St. Louis', 'Biloxi', "D'Iberville", 'Diamondhead', 'Gautier', 'Gulfport', 'Kiln', 'Long Beach', 'Moss Point', 'Ocean Springs', 'Pascagoula', 'Pass Christian', 'Picayune', 'Saucier', 'Vancleave', 'Waveland', 'Wiggins'];
 const REASONS = [['scam', 'Scam or asks for money'], ['unsafe', 'Unsafe work or situation'], ['harassment', 'Harassment or bullying'], ['offensive', 'Offensive content'], ['fake', 'Fake business or person'], ['other', 'Something else']];
 const Q = [
-  { q: 'Where would you rather work?', o: [['Outdoors, on job sites', [1, 1, 0, 1, 2]], ['Inside homes and buildings', [2, 2, 2, 0, 1]], ['In a shop', [0, 1, 0, 3, 1]], ['A mix of all of it', [2, 1, 1, 1, 1]]] },
-  { q: 'Which sounds most like you?', o: [['Figuring out why something broke', [3, 2, 2, 0, 0]], ['Building something from nothing', [0, 1, 1, 1, 3]], ['Working with fire and metal', [0, 0, 0, 3, 0]], ['Wiring and gadgets', [1, 3, 0, 0, 0]]] },
-  { q: 'Heights and tight spaces?', o: [['Fine with both', [2, 2, 1, 2, 2]], ['Heights are OK', [1, 2, 0, 1, 2]], ['Tight spaces are OK', [2, 1, 2, 1, 0]], ['Rather keep my feet on the ground', [0, 0, 1, 2, 1]]] },
-  { q: 'How do you feel about math?', o: [['I like it', [2, 3, 1, 1, 1]], ["It's fine", [1, 1, 1, 1, 1]], ['Keep it simple', [0, 0, 1, 2, 2]]] },
-  { q: 'What matters most to you?', o: [['Good pay right away', [1, 0, 1, 3, 2]], ['Top pay down the road', [2, 3, 2, 1, 0]], ['Running my own business someday', [2, 2, 3, 1, 2]], ['Steady work all year', [3, 2, 2, 1, 1]]] }
+  { q: 'Where would you rather work?', o: [['Outdoors, on job sites', [1, 1, 0, 1, 2, 0]], ['Inside homes and buildings', [2, 2, 2, 0, 1, 0]], ['In a shop', [0, 1, 0, 3, 1, 3]], ['A mix of all of it', [2, 1, 1, 1, 1, 1]]] },
+  { q: 'Which sounds most like you?', o: [['Figuring out why something broke', [3, 2, 2, 0, 0, 3]], ['Building something from nothing', [0, 1, 1, 1, 3, 0]], ['Working with fire and metal', [0, 0, 0, 3, 0, 0]], ['Wiring and gadgets', [1, 3, 0, 0, 0, 1]]] },
+  { q: 'Heights and tight spaces?', o: [['Fine with both', [2, 2, 1, 2, 2, 1]], ['Heights are OK', [1, 2, 0, 1, 2, 0]], ['Tight spaces are OK', [2, 1, 2, 1, 0, 1]], ['Rather keep my feet on the ground', [0, 0, 1, 2, 1, 3]]] },
+  { q: 'How do you feel about math?', o: [['I like it', [2, 3, 1, 1, 1, 1]], ["It's fine", [1, 1, 1, 1, 1, 1]], ['Keep it simple', [0, 0, 1, 2, 2, 2]]] },
+  { q: 'What matters most to you?', o: [['Good pay right away', [1, 0, 1, 3, 2, 2]], ['Top pay down the road', [2, 3, 2, 1, 0, 1]], ['Running my own business someday', [2, 2, 3, 1, 2, 3]], ['Steady work all year', [3, 2, 2, 1, 1, 3]]] }
 ];
 const STORIES = [
   { trade: 'hvac', title: 'July in a Gulfport attic', len: '3:12', who: 'Lead HVAC tech, 11 years', text: 'Starts at 6:30 so the worst attic work is done before noon. He says the first summer is the hardest, then you get fast and the pay follows.' },
   { trade: 'weld', title: 'From class to the shipyard', len: '4:05', who: 'Welder, Pascagoula, 6 years', text: 'Took a welding class after high school, failed her first plate test, passed the second. Every new cert came with a raise.' },
   { trade: 'elec', title: 'First year as a helper', len: '2:48', who: '2nd-year apprentice electrician', text: 'Spent the first months pulling wire and carrying conduit. By month six he was roughing in houses with his journeyman checking behind him.' },
+  { trade: 'auto', title: 'From oil changes to diagnostics', len: '3:05', who: 'Auto technician, D\'Iberville, 5 years', text: 'Started doing oil changes and tires at a quick-lube. Passed his first ASE test in year two, and now he gets the hard electrical problems nobody else can find.' },
   { trade: 'plumb', title: 'Why I left the restaurant', len: '3:30', who: 'Plumber, Bay St. Louis, 4 years', text: 'Managed a restaurant for years with no weekends. Now she runs service calls, is home by 5, and is studying for her license.' }
 ];
 
@@ -40,7 +43,8 @@ const S = {
   // shop data
   myJobs: [], apps: [], people: {}, aps: [], allHours: [], allSkills: [],
   jobFilter: 'all', vetOnly: false, quiz: { i: 0, a: [] }, quizDone: false,
-  busy: false, loadError: null, dirty: false
+  busy: false, loadError: null, dirty: false,
+  notes: [], newNotes: [], forgot: false, pwSkipped: false
 };
 
 /* ---------------- helpers ---------------------------------------------- */
@@ -69,6 +73,7 @@ const ICON = {
   wrench: '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 00-5.4 5.1L3 17.7 6.3 21l6.3-6.3a4 4 0 005.1-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>',
   shop: '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9l9-5 9 5v12"/><path d="M8 21v-7h8v7M3 21h18"/></svg>',
   check: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
+  msgs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 003.4 0"/></svg>',
   back: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>'
 };
 
@@ -84,7 +89,7 @@ const statusChip = st => ({
   applied: '<span class="chip">Applied</span>', invited: '<span class="chip hot">Invited to interview</span>',
   hired: '<span class="chip ok">Hired</span>', declined: '<span class="chip">Not selected</span>', withdrawn: '<span class="chip">Withdrawn</span>'
 }[st] || '');
-const hourChip = st => st === 'approved' ? '<span class="chip ok">Signed off</span>' : st === 'questioned' ? '<span class="chip hot">Shop has a question</span>' : '<span class="chip wait">Waiting on shop</span>';
+const hourChip = st => st === 'approved' ? '<span class="chip ok">Approved</span>' : st === 'questioned' ? '<span class="chip hot">Shop has a question</span>' : '<span class="chip wait">Waiting for approval</span>';
 
 /* ---------------- data loading ----------------------------------------
    Each load builds a complete snapshot, then swaps it in at once. If the user
@@ -99,14 +104,15 @@ async function loadMe() {
 }
 async function loadLearner() {
   const uid = api.session.user.id;
-  const [jobs, shops, apps, aps, blocks] = await Promise.all([
+  const [jobs, shops, apps, aps, blocks, notes] = await Promise.all([
     api.get('jobs?select=*&order=created_at.desc'),
     api.get('shops?select=id,name,town,phone,owner_id,verified,va_program,college_program'),
     api.get('applications?select=*&learner_id=eq.' + enc(uid) + '&order=created_at.desc'),
     api.get('apprenticeships?select=*&learner_id=eq.' + enc(uid) + '&active=eq.true&order=created_at.desc'),
-    api.get('blocks?select=*')
+    api.get('blocks?select=*'),
+    api.get('notifications?select=*&order=created_at.desc&limit=60')
   ]);
-  const out = { jobs, myApps: apps, blocks, shops: {}, ap: aps[0] || null, hours: [], skills: [] };
+  const out = { jobs, myApps: apps, blocks, notes, shops: {}, ap: aps[0] || null, hours: [], skills: [] };
   shops.forEach(x => { out.shops[x.id] = x; });
   if (out.ap) {
     [out.hours, out.skills] = await Promise.all([
@@ -117,16 +123,17 @@ async function loadLearner() {
   return out;
 }
 async function loadShop(shop) {
-  if (!shop) return { myJobs: [], apps: [], aps: [], allHours: [], allSkills: [], blocks: [], people: {} };
-  const [jobs, apps, aps, hours, skills, blocks] = await Promise.all([
+  if (!shop) return { myJobs: [], apps: [], aps: [], allHours: [], allSkills: [], blocks: [], people: {}, notes: [] };
+  const [jobs, apps, aps, hours, skills, blocks, notes] = await Promise.all([
     api.get('jobs?select=*&shop_id=eq.' + enc(shop.id) + '&order=created_at.desc'),
     api.get('applications?select=*&order=created_at.desc'),
     api.get('apprenticeships?select=*&shop_id=eq.' + enc(shop.id) + '&order=created_at.desc'),
     api.get('hour_entries?select=*&order=work_date.desc,created_at.desc'),
     api.get('skills?select=*&order=created_at.asc'),
-    api.get('blocks?select=*')
+    api.get('blocks?select=*'),
+    api.get('notifications?select=*&order=created_at.desc&limit=60')
   ]);
-  const out = { myJobs: jobs, apps, aps, allHours: hours, allSkills: skills, blocks, people: {} };
+  const out = { myJobs: jobs, apps, aps, allHours: hours, allSkills: skills, blocks, people: {}, notes };
   const ids = [...new Set(apps.map(a => a.learner_id).concat(aps.map(a => a.learner_id)))];
   if (ids.length) (await api.get('profiles?select=*&id=' + inList(ids))).forEach(x => { out.people[x.id] = x; });
   return out;
@@ -142,13 +149,20 @@ async function refresh() {
 async function doRefresh(mine) {
   let next;
   try {
+    await api.syncUser();
+    if (api.needsSecondStep()) {
+      if (mine !== loadSeq || !api.session) return;
+      Object.assign(S, { view: 'mfa', loadError: null }); render(); return;
+    }
     const base = await loadMe();
     if (!base.me) next = Object.assign(base, { view: 'onboard' });
     else if (base.me.role === 'shop' && !base.shop) next = Object.assign(base, { view: 'onboard', pickRole: 'shop' });
     else next = Object.assign(base, base.me.role === 'learner' ? await loadLearner() : await loadShop(base.shop), { view: 'app' });
+    // After the first emailed code (or a "forgot password" code), have them set a password.
+    if (next.view === 'app' && (S.forgot || (!api.hasPassword() && !S.pwSkipped))) next.view = 'setpw';
     next.loadError = null;
   } catch (e) {
-    if (mine !== loadSeq) return;
+    if (mine !== loadSeq || !api.session) return;   // signed out meanwhile: nothing to show
     if (e.signedOut) { toSignedOut(); toast('Please sign in again.'); return; }
     S.loadError = friendly(e); render(); return;
   }
@@ -156,7 +170,8 @@ async function doRefresh(mine) {
   Object.assign(S, next);
   render();
 }
-function toSignedOut() { api.clear(); Object.assign(S, { view: 'welcome', me: null, shop: null, sub: null, tab: 'home' }); render(); }
+function toSignedOut() { api.clear(); Object.assign(S, { view: 'welcome', me: null, shop: null, sub: null, tab: 'home', notes: [], forgot: false, pwSkipped: false, loadError: null }); loadSeq++; setLoading(false); render(); }
+const unread = () => S.notes.filter(n => !n.read_at).length;
 
 /* ---------------- derived numbers -------------------------------------- */
 function apDone(ap, hours) {
@@ -168,17 +183,54 @@ const pendingFor = (ap, hours) => hours.filter(h => h.apprenticeship_id === ap.i
 function welcome() {
   return `<div class="welcome">
     <h1 class="h1" style="font-size:40px">Learn a trade.<br>Hire the next one.</h1>
-    <p class="muted">TradeStart connects Gulf Coast shops that need help with people who want to learn HVAC, electrical, plumbing, welding and carpentry, and get paid while they learn.</p>
+    <p class="muted">TradeStart connects Gulf Coast shops that need help with people who want to learn HVAC, electrical, plumbing, welding, carpentry or auto repair, and get paid while they learn.</p>
     <button type="button" class="role-card" data-act="pick" data-v="learner">${ICON.wrench}<span><b>I want to learn a trade</b><span class="small muted">Find paid helper jobs, track hours toward your license</span></span></button>
-    <button type="button" class="role-card" data-act="pick" data-v="shop">${ICON.shop}<span><b>I run a shop</b><span class="small muted">Post openings, find good help, sign off hours</span></span></button>
-    <div class="row" style="justify-content:center"><span class="muted small">Already have an account?</span><button type="button" class="link" data-act="pick" data-v="">Sign in</button></div>
+    <button type="button" class="role-card" data-act="pick" data-v="shop">${ICON.shop}<span><b>I run a shop</b><span class="small muted">Post jobs, find good help, approve hours</span></span></button>
+    <div class="row" style="justify-content:center"><span class="muted small">Already have an account?</span><button type="button" class="link" data-act="to-login">Sign in</button></div>
     <p class="demo">TradeStart is for adults 18 and older.</p>
   </div>`;
 }
-function emailStep() {
+const pwField = (id, label, auto) => `<div class="field"><label for="${id}">${label}</label><div class="pw-wrap"><input id="${id}" type="password" autocomplete="${auto}" autocapitalize="none" spellcheck="false" minlength="8" maxlength="72"><button type="button" class="link" data-act="show-pw" data-v="${id}">Show</button></div></div>`;
+// Hidden username next to a password box so iPhone/Android save the right email with it.
+const userHint = () => `<input type="email" autocomplete="username" value="${esc(api.session ? api.session.user.email : S.email)}" readonly tabindex="-1" aria-hidden="true" class="vh">`;
+function loginStep() {
   return `${back('Back', 'to-welcome')}
-  <div class="stack"><h1 class="h1">${S.pickRole ? 'Create your account' : 'Sign in'}</h1>
-  <p class="muted">We'll email you a 6-digit code. No password to remember.</p></div>
+  <div class="stack"><h1 class="h1">Sign in</h1></div>
+  <form class="stack-lg" id="login-form" novalidate>
+    <div class="field"><label for="in-email">Email</label><input id="in-email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(S.email)}" required></div>
+    ${pwField('in-pw', 'Password', 'current-password')}
+    <button class="btn block" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Signing in…' : 'Sign in'}</button>
+  </form>
+  <button type="button" class="link" data-act="forgot" style="align-self:center">Forgot password?</button>
+  <div class="card stack"><p class="small">First time here, or haven't set a password yet?</p><button type="button" class="btn ghost block" data-act="code-login">Email me a sign-in code</button></div>`;
+}
+function setPwStep() {
+  const reset = S.forgot;
+  return `<div class="stack"><p class="label">${esc(api.session.user.email)}</p><h1 class="h1">${reset ? 'Set a new password' : 'Create a password'}</h1>
+  <p class="muted">${reset ? 'Pick a new password for your account.' : 'Next time, sign in with your email and password. No code needed.'}</p></div>
+  <form class="stack-lg" id="setpw-form" novalidate>${userHint()}
+    ${pwField('pw-new', 'Password <span class="muted">(at least 8 characters)</span>', 'new-password')}
+    <p class="note small">On iPhone, tap <b>Save Password</b> when it asks. Next time Face ID fills it in for you. Android works the same with your fingerprint.</p>
+    <button class="btn block" type="submit" ${S.busy ? 'disabled' : ''}>Save password</button>
+  </form>
+  ${reset ? '' : '<button type="button" class="btn ghost block" data-act="skip-pw">Not now</button>'}`;
+}
+function mfaStep() {
+  return `<div class="stack"><p class="label">${esc(api.session.user.email)}</p><h1 class="h1">Enter your code</h1>
+  <p class="muted">Open your authenticator app and enter the 6-digit code for TradeStart.</p></div>
+  <form class="stack-lg" id="mfa-form" novalidate>
+    <div class="field"><label for="in-totp">6-digit code</label><input id="in-totp" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" required></div>
+    <button class="btn block" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Checking…' : 'Continue'}</button>
+  </form>
+  <p class="small muted">Lost your phone? Email <span class="sel">${esc(CFG.support)}</span> from your account email and we'll help you back in.</p>
+  <button type="button" class="btn ghost block" data-act="sign-out">Sign out</button>`;
+}
+function emailStep() {
+  const title = S.forgot ? 'Reset your password' : S.pickRole ? 'Create your account' : 'Sign in with a code';
+  const sub = S.forgot ? 'We\'ll email you a 6-digit code. Then you\'ll pick a new password.' : 'We\'ll email you a 6-digit code to make sure it\'s you. After that you\'ll set a password.';
+  return `${back('Back', S.pickRole ? 'to-welcome' : 'to-login')}
+  <div class="stack"><h1 class="h1">${title}</h1>
+  <p class="muted">${sub}</p></div>
   <form class="stack-lg" id="email-form" novalidate>
     <div class="field"><label for="in-email">Email</label><input id="in-email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" value="${esc(S.email)}" required></div>
     <button class="btn block" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Sending…' : 'Email me a code'}</button>
@@ -300,29 +352,29 @@ function learnerHome() {
   } else {
     hero = `<section class="hero"><p class="label">Get started</p>
       <p style="font-size:17px">Apply to a paid helper job. When a shop hires you, your hours and skills get tracked here toward your license.</p>
-      <div class="row wrap"><button type="button" class="btn sm" data-act="tab" data-v="jobs">Browse openings</button></div></section>`;
+      <div class="row wrap"><button type="button" class="btn sm" data-act="tab" data-v="jobs">Find jobs</button></div></section>`;
   }
   const open = S.jobs.filter(j => j.is_open && !S.myApps.some(a => a.job_id === j.id)).slice(0, 3);
   const apps = S.myApps.filter(a => a.status !== 'withdrawn');
   return `<div class="stack"><p class="label">Hey ${first}</p><h1 class="h1">Learn a trade.<br>Get paid while you do.</h1></div>
-  ${hero}
+  ${msgCard()}${hero}
   ${apps.length ? `<section class="stack"><h2 class="h2">Your applications</h2><div class="list">${apps.map(a => { const j = S.jobs.find(x => x.id === a.job_id); return j ? jobCard(j) : ''; }).join('')}</div></section>` : ''}
   <section class="stack"><h2 class="h2">Not sure which trade?</h2>
     <button type="button" class="tap" data-act="quiz-start"><div class="between"><div class="grow"><b>Take the 1-minute trade match</b><p class="small muted">Five questions. See which trades fit you and what they pay on the coast.</p></div><span class="link">Start</span></div></button></section>
   <section class="stack"><div class="between"><h2 class="h2">Hiring near you</h2><button type="button" class="link" data-act="tab" data-v="jobs">See all</button></div>
-    <div class="list">${open.length ? open.map(jobCard).join('') : '<p class="muted small">No openings yet. New jobs show up here as Gulf Coast shops join.</p>'}</div></section>`;
+    <div class="list">${open.length ? open.map(jobCard).join('') : '<p class="muted small">No jobs posted yet. We\'ll send you a message when one opens in your trades.</p>'}</div></section>`;
 }
 function learnerJobs() {
   const list = S.jobs.filter(j => j.is_open && (S.jobFilter === 'all' || j.trade === S.jobFilter) && (!S.vetOnly || j.gi_bill));
   const f = [['all', 'All'], ...KEYS.map(k => [k, TRADES[k].name])];
-  return `<div class="stack"><h1 class="h1">Paid openings</h1><p class="muted small">Helper and apprentice jobs from verified shops on the Mississippi Gulf Coast.</p></div>
+  return `<div class="stack"><h1 class="h1">Find jobs</h1><p class="muted small">Paid helper and apprentice jobs from shops we've checked out.</p></div>
   <div class="filter" role="group" aria-label="Trade">${f.map(([k, n]) => `<button type="button" data-act="jf" data-v="${k}" aria-pressed="${S.jobFilter === k}">${n}</button>`).join('')}</div>
   <label class="row small" style="font-weight:600"><input type="checkbox" id="vet-only" data-act="vet" ${S.vetOnly ? 'checked' : ''} style="accent-color:var(--accent);width:18px;height:18px"> Veterans: show GI Bill eligible only</label>
-  <div class="list">${list.length ? list.map(jobCard).join('') : `<p class="muted">${S.jobs.some(j => j.is_open) ? 'No openings match. Try another trade.' : 'No openings yet. New jobs show up here as Gulf Coast shops join.'}</p>`}</div>`;
+  <div class="list">${list.length ? list.map(jobCard).join('') : `<p class="muted">${S.jobs.some(j => j.is_open) ? 'No jobs match. Try another trade.' : 'No jobs posted yet. We\'ll send you a message when one opens in your trades.'}</p>`}</div>`;
 }
 function jobDetail(id) {
   const j = S.jobs.find(x => x.id === id);
-  if (!j) return `${back('Openings')}<p class="muted">This job isn't available anymore.</p>`;
+  if (!j) return `${back('Jobs')}<p class="muted">This job isn't available anymore.</p>`;
   const sh = S.shops[j.shop_id] || {}, t = TRADES[j.trade];
   const app = S.myApps.find(a => a.job_id === j.id);
   let action;
@@ -360,33 +412,33 @@ function jobDetail(id) {
 }
 function learnerHours() {
   if (!S.ap) {
-    return `<div class="stack"><h1 class="h1">Hours &amp; skills</h1></div>
-    <div class="card stack"><p>Once a shop hires you and sets up tracking, you'll log your hours here and your shop signs them off. Signed-off hours count toward your license.</p>
-    <button type="button" class="btn sm" data-act="tab" data-v="jobs">Browse openings</button></div>`;
+    return `<div class="stack"><h1 class="h1">My hours</h1></div>
+    <div class="card stack"><p>Once a shop hires you, you'll log the hours you work here and your shop approves them. Approved hours count toward your license.</p>
+    <button type="button" class="btn sm" data-act="tab" data-v="jobs">Find jobs</button></div>`;
   }
   const t = TRADES[S.ap.trade], done = apDone(S.ap, S.hours), sk = S.skills.filter(s => s.signed_off_at).length;
   const pend = S.hours.filter(h => h.status === 'pending').length;
-  return `<div class="stack"><h1 class="h1">Hours &amp; skills</h1><p class="muted small">Your shop signs off on every entry. Signed-off hours count toward your license.</p></div>
-  <section class="card stack"><div class="between"><span class="label">${t.name} hours, signed off</span><span class="pay">${num(done)} / ${num(S.ap.goal_hours)}</span></div>${tape(done, S.ap.goal_hours)}
+  return `<div class="stack"><h1 class="h1">My hours</h1><p class="muted small">Your shop approves each entry. Approved hours count toward your license.</p></div>
+  <section class="card stack"><div class="between"><span class="label">${t.name} hours approved</span><span class="pay">${num(done)} / ${num(S.ap.goal_hours)}</span></div>${tape(done, S.ap.goal_hours)}
   ${Number(S.ap.prior_hours) ? `<p class="small muted">Includes ${num(S.ap.prior_hours)} hours from before TradeStart.</p>` : ''}</section>
   <form class="card stack" id="log-form" novalidate>
     <h2 class="h2">Log hours</h2>
     <div class="two"><div class="field"><label for="lg-date">Day</label><input id="lg-date" type="date" value="${today()}" max="${today()}"></div>
     <div class="field"><label for="lg-hrs">Hours</label><input id="lg-hrs" type="number" min="0.5" max="16" step="0.5" inputmode="decimal" placeholder="8"></div></div>
     <div class="field"><label for="lg-what">What did you work on?</label><input id="lg-what" maxlength="300" placeholder="Service calls, changed a blower motor"></div>
-    <button class="btn block" type="submit" ${S.busy ? 'disabled' : ''}>Send to shop for sign-off</button>
+    <button class="btn block" type="submit" ${S.busy ? 'disabled' : ''}>Send to my shop</button>
   </form>
-  <section class="card"><div class="between" style="margin-bottom:4px"><h2 class="h2">Log</h2>${pend ? `<span class="chip wait">${pend} waiting on shop</span>` : ''}</div>
+  <section class="card"><div class="between" style="margin-bottom:4px"><h2 class="h2">Log</h2>${pend ? `<span class="chip wait">${pend} waiting for approval</span>` : ''}</div>
     ${S.hours.length ? S.hours.map(e => `<div class="entry"><span class="d">${fmtDate(e.work_date)}</span><div><p class="small">${esc(e.description)}</p><div class="row wrap" style="margin-top:6px">${hourChip(e.status)}${e.status === 'pending' ? `<button type="button" class="link" data-act="del-hours" data-id="${esc(e.id)}">Delete</button>` : ''}</div></div><span class="h">${num(e.hours)}</span></div>`).join('') : '<p class="muted small" style="padding:8px 0">No hours logged yet.</p>'}
   </section>
   <section class="card"><div class="between" style="margin-bottom:4px"><h2 class="h2">Skills checklist</h2><span class="pay">${sk}/${S.skills.length}</span></div>
-    ${S.skills.length ? S.skills.map(s => `<div class="skill"><span class="box ${s.signed_off_at ? 'on' : ''}">${s.signed_off_at ? ICON.check : ''}</span><div><p>${esc(s.name)}</p><p class="small muted">${s.signed_off_at ? 'Signed off' + (s.signed_by ? ' by ' + esc(s.signed_by) : '') + ' · ' + fmtDate(s.signed_off_at) : 'Not yet'}</p></div></div>`).join('') : '<p class="muted small" style="padding:8px 0">Your shop hasn\'t added skills yet.</p>'}
+    ${S.skills.length ? S.skills.map(s => `<div class="skill"><span class="box ${s.signed_off_at ? 'on' : ''}">${s.signed_off_at ? ICON.check : ''}</span><div><p>${esc(s.name)}</p><p class="small muted">${s.signed_off_at ? 'Approved' + (s.signed_by ? ' by ' + esc(s.signed_by) : '') + ' · ' + fmtDate(s.signed_off_at) : 'Not yet'}</p></div></div>`).join('') : '<p class="muted small" style="padding:8px 0">Your shop hasn\'t added skills yet.</p>'}
   </section>`;
 }
 function learnerLearn() {
   return `<div class="stack"><h1 class="h1">Day in the life</h1><p class="muted small">What the work and pay are really like in each trade.</p></div>
   <div class="list">${STORIES.map(s => `<article class="card stack"><div class="chips"><span class="chip">${TRADES[s.trade].name}</span></div><h3 style="font-size:17px">${esc(s.title)}</h3><p class="small muted">${esc(s.who)}</p><p class="small">${esc(s.text)}</p></article>`).join('')}</div>
-  <section class="card stack"><h2 class="h2">Want classes too?</h2><p class="small">Mississippi Gulf Coast Community College and local training programs offer HVAC, electrical, welding and more. Many shops will work around class schedules.</p></section>
+  <section class="card stack"><h2 class="h2">Want classes too?</h2><p class="small">Mississippi Gulf Coast Community College and local training programs offer HVAC, electrical, welding, automotive and more. Many shops will work around class schedules.</p></section>
   <p class="demo">Stories are examples of typical work in each trade.</p>`;
 }
 function quizView() {
@@ -397,7 +449,7 @@ function quizView() {
   <div class="stack">${q.o.map((o, k) => `<button type="button" class="opt" data-act="answer" data-v="${k}">${esc(o[0])}</button>`).join('')}</div>`;
 }
 function quizResults() {
-  const sc = [0, 0, 0, 0, 0];
+  const sc = KEYS.map(() => 0);
   S.quiz.a.forEach((k, i) => Q[i].o[k][1].forEach((w, t) => { sc[t] += w; }));
   const mx = Math.max(...sc), mn = Math.min(...sc);
   const res = KEYS.map((k, t) => ({ k, p: Math.round(52 + 46 * ((sc[t] - mn) / ((mx - mn) || 1))) })).sort((a, b) => b.p - a.p).slice(0, 3);
@@ -428,17 +480,17 @@ function shopHome() {
   const pend = S.allHours.filter(h => h.status === 'pending');
   const jobTitle = id => (S.myJobs.find(j => j.id === id) || {}).title || 'a job';
   return `<div class="stack"><p class="label">${esc(S.shop.name)} · ${esc(S.shop.town)}</p><h1 class="h1">Find your next good hand.</h1></div>
-  ${verifyBanner()}
+  ${msgCard()}${verifyBanner()}
   <div class="stats">
     <div class="stat"><p class="label">Open jobs</p><span class="num">${openJobs}</span></div>
     <div class="stat"><p class="label">New people</p><span class="num">${newApps.length}</span></div>
-    <div class="stat"><p class="label">To sign</p><span class="num">${pend.length}</span></div>
+    <div class="stat"><p class="label">To approve</p><span class="num">${pend.length}</span></div>
   </div>
-  ${pend.length ? `<button type="button" class="tap" data-act="tab" data-v="sign"><div class="between"><div class="grow"><b>${num(pend.reduce((a, h) => a + Number(h.hours), 0))} hours waiting for sign-off</b><p class="small muted">Sign off so they count toward your apprentices' licenses.</p></div><span class="link">Review</span></div></button>` : ''}
+  ${pend.length ? `<button type="button" class="tap" data-act="tab" data-v="sign"><div class="between"><div class="grow"><b>${num(pend.reduce((a, h) => a + Number(h.hours), 0))} hours waiting for your approval</b><p class="small muted">Approve them so they count toward your apprentices' licenses.</p></div><span class="link">Review</span></div></button>` : ''}
   <section class="stack"><div class="between"><h2 class="h2">New applicants</h2><button type="button" class="link" data-act="tab" data-v="people">See all</button></div>
   <div class="list">${newApps.length ? newApps.slice(0, 3).map(a => personCard(a, jobTitle(a.job_id))).join('') : '<p class="muted small">No new applicants yet.</p>'}</div></section>
-  <section class="stack"><div class="between"><h2 class="h2">Your openings</h2><button type="button" class="link" data-act="tab" data-v="post">Post new</button></div>
-  <div class="list">${S.myJobs.length ? S.myJobs.map(j => `<div class="card job"><div class="job-top"><div class="grow"><h3>${esc(j.title)}</h3><p class="small muted">${esc(j.town)} · ${ago(j.created_at)}</p></div><span class="pay">${esc(j.pay)}</span></div><div class="chips" style="margin-top:8px">${j.is_open ? '<span class="chip ok">Open</span>' : '<span class="chip">Closed</span>'}<span class="chip">${S.apps.filter(a => a.job_id === j.id && a.status !== 'withdrawn').length} applied</span></div></div>`).join('') : `<p class="muted small">${S.shop.verified ? 'No openings yet. Post your first one.' : 'You can post openings once your shop is verified.'}</p>`}</div></section>`;
+  <section class="stack"><div class="between"><h2 class="h2">Your jobs</h2><button type="button" class="link" data-act="tab" data-v="post">Post new</button></div>
+  <div class="list">${S.myJobs.length ? S.myJobs.map(j => `<div class="card job"><div class="job-top"><div class="grow"><h3>${esc(j.title)}</h3><p class="small muted">${esc(j.town)} · ${ago(j.created_at)}</p></div><span class="pay">${esc(j.pay)}</span></div><div class="chips" style="margin-top:8px">${j.is_open ? '<span class="chip ok">Open</span>' : '<span class="chip">Closed</span>'}<span class="chip">${S.apps.filter(a => a.job_id === j.id && a.status !== 'withdrawn').length} applied</span></div></div>`).join('') : `<p class="muted small">${S.shop.verified ? 'No jobs yet. Post your first one.' : 'You can post jobs once your shop is verified.'}</p>`}</div></section>`;
 }
 function personCard(a, jobTitle) {
   const p = S.people[a.learner_id] || {};
@@ -448,7 +500,7 @@ function personCard(a, jobTitle) {
 function shopPeople() {
   const jobTitle = id => (S.myJobs.find(j => j.id === id) || {}).title || 'a job';
   const visible = S.apps.filter(a => a.status !== 'withdrawn');
-  return `<div class="stack"><h1 class="h1">Applicants</h1><p class="muted small">People who applied to your openings. You only see someone after they apply.</p></div>
+  return `<div class="stack"><h1 class="h1">Applicants</h1><p class="muted small">People who applied to your jobs. You only see someone after they apply.</p></div>
   <div class="list">${visible.length ? visible.map(a => personCard(a, jobTitle(a.job_id))).join('') : '<p class="muted">No one has applied yet. Applicants show up here.</p>'}</div>`;
 }
 function personDetail(appId) {
@@ -482,10 +534,10 @@ function personDetail(appId) {
   </div>`;
 }
 function shopPost() {
-  const mine = S.myJobs.length ? `<section class="stack"><h2 class="h2">Your openings</h2>${S.myJobs.map(j => `<div class="card job"><div class="job-top"><div class="grow"><h3>${esc(j.title)}</h3><p class="small muted">${esc(j.town)} · ${esc(j.pay)}</p></div>${j.is_open ? '<span class="chip ok">Open</span>' : '<span class="chip">Closed</span>'}</div>
+  const mine = S.myJobs.length ? `<section class="stack"><h2 class="h2">Your jobs</h2>${S.myJobs.map(j => `<div class="card job"><div class="job-top"><div class="grow"><h3>${esc(j.title)}</h3><p class="small muted">${esc(j.town)} · ${esc(j.pay)}</p></div>${j.is_open ? '<span class="chip ok">Open</span>' : '<span class="chip">Closed</span>'}</div>
     <div class="row" style="margin-top:8px"><button type="button" class="btn ghost sm" data-act="toggle-job" data-id="${esc(j.id)}">${j.is_open ? 'Close this job' : 'Reopen'}</button></div></div>`).join('')}</section>` : '';
-  if (!S.shop.verified) return `<div class="stack"><h1 class="h1">Post an opening</h1></div>${verifyBanner()}${mine}`;
-  return `<div class="stack"><h1 class="h1">Post an opening</h1><p class="muted small">Takes about two minutes. Learners see it right away.</p></div>
+  if (!S.shop.verified) return `<div class="stack"><h1 class="h1">Post a job</h1></div>${verifyBanner()}${mine}`;
+  return `<div class="stack"><h1 class="h1">Post a job</h1><p class="muted small">Takes about two minutes. Learners see it right away.</p></div>
   <form class="stack-lg" id="post-form" novalidate>${townList}
     <div class="field"><label for="p-title">Job title</label><input id="p-title" maxlength="100" placeholder="HVAC Service Helper"></div>
     <div class="two"><div class="field"><label for="p-trade">Trade</label><select id="p-trade">${KEYS.map(k => `<option value="${k}">${TRADES[k].name}</option>`).join('')}</select></div>
@@ -495,25 +547,85 @@ function shopPost() {
     <div class="field" id="p-wk-f" hidden><label for="p-wk">Hours per week</label><input id="p-wk" type="number" min="1" max="60" step="1" inputmode="numeric" placeholder="25"></div>
     <div class="field"><label for="p-teach">What you'll teach <span class="muted">(one per line)</span></label><textarea id="p-teach" maxlength="600" placeholder="Service calls&#10;Installs&#10;EPA 608 prep"></textarea></div>
     <div class="field"><label for="p-need">What they need</label><input id="p-need" maxlength="300" placeholder="Driver's license, OK working in attics"></div>
-    ${S.shop.va_program === 'approved' ? '<label class="row small" style="font-weight:600"><input type="checkbox" id="p-gi" checked style="accent-color:var(--accent);width:20px;height:20px;flex:none"> This opening is part of our VA-approved apprenticeship (GI Bill eligible)</label>' : ''}
+    ${S.shop.va_program === 'approved' ? '<label class="row small" style="font-weight:600"><input type="checkbox" id="p-gi" checked style="accent-color:var(--accent);width:20px;height:20px;flex:none"> This job is part of our VA-approved apprenticeship (GI Bill eligible)</label>' : ''}
     <button class="btn block" type="submit" ${S.busy ? 'disabled' : ''}>Post opening</button>
   </form>${mine}`;
 }
 function shopSign() {
-  if (!S.aps.length) return `<div class="stack"><h1 class="h1">Sign off</h1></div><div class="card"><p>When you hire someone through TradeStart, start tracking their hours from their applicant page. Their hours and skills show up here for you to sign off.</p></div>`;
-  return `<div class="stack"><h1 class="h1">Sign off</h1><p class="muted small">Approve your apprentices' hours and skills. Signed-off hours count toward their license.</p></div>
+  if (!S.aps.length) return `<div class="stack"><h1 class="h1">Approve hours</h1></div><div class="card"><p>When you hire someone through TradeStart, start tracking their hours from their applicant page. Their hours and skills show up here for you to approve.</p></div>`;
+  return `<div class="stack"><h1 class="h1">Approve hours</h1><p class="muted small">Approve your apprentices' hours and skills. Approved hours count toward their license.</p></div>
   ${S.aps.map(ap => {
     const p = S.people[ap.learner_id] || {}, pend = pendingFor(ap, S.allHours), sk = S.allSkills.filter(s => s.apprenticeship_id === ap.id), done = apDone(ap, S.allHours);
     return `<section class="card stack">
-      <div class="row"><span class="av">${esc(initials(p.full_name))}</span><div class="grow"><b>${esc(p.full_name || 'Apprentice')}</b><p class="small muted">${TRADES[ap.trade].name} · ${num(done)} of ${num(ap.goal_hours)} hrs signed off</p></div></div>
+      <div class="row"><span class="av">${esc(initials(p.full_name))}</span><div class="grow"><b>${esc(p.full_name || 'Apprentice')}</b><p class="small muted">${TRADES[ap.trade].name} · ${num(done)} of ${num(ap.goal_hours)} hrs approved</p></div></div>
       ${tape(done, ap.goal_hours)}
       <h3 class="label" style="margin-top:6px">Hours waiting</h3>
-      ${pend.length ? pend.map(e => `<div class="entry"><span class="d">${fmtDate(e.work_date)}</span><div><p class="small">${esc(e.description)}</p><div class="row wrap" style="margin-top:8px"><button type="button" class="btn sm" data-act="hours-status" data-id="${esc(e.id)}" data-v="approved">Sign off</button><button type="button" class="btn ghost sm" data-act="hours-status" data-id="${esc(e.id)}" data-v="questioned">Ask about it</button></div></div><span class="h">${num(e.hours)}</span></div>`).join('') : '<p class="muted small">All caught up.</p>'}
+      ${pend.length ? pend.map(e => `<div class="entry"><span class="d">${fmtDate(e.work_date)}</span><div><p class="small">${esc(e.description)}</p><div class="row wrap" style="margin-top:8px"><button type="button" class="btn sm" data-act="hours-status" data-id="${esc(e.id)}" data-v="approved">Approve</button><button type="button" class="btn ghost sm" data-act="hours-status" data-id="${esc(e.id)}" data-v="questioned">Ask about it</button></div></div><span class="h">${num(e.hours)}</span></div>`).join('') : '<p class="muted small">All caught up.</p>'}
       <h3 class="label" style="margin-top:6px">Skills</h3>
-      ${sk.map(s => `<div class="skill"><span class="box ${s.signed_off_at ? 'on' : ''}">${s.signed_off_at ? ICON.check : ''}</span><div class="grow"><p>${esc(s.name)}</p>${s.signed_off_at ? `<p class="small muted">Signed${s.signed_by ? ' by ' + esc(s.signed_by) : ''} · ${fmtDate(s.signed_off_at)}</p>` : ''}</div>${s.signed_off_at ? '' : `<button type="button" class="btn ghost sm" data-act="skill-sign" data-id="${esc(s.id)}">Sign</button>`}</div>`).join('')}
+      ${sk.map(s => `<div class="skill"><span class="box ${s.signed_off_at ? 'on' : ''}">${s.signed_off_at ? ICON.check : ''}</span><div class="grow"><p>${esc(s.name)}</p>${s.signed_off_at ? `<p class="small muted">Approved${s.signed_by ? ' by ' + esc(s.signed_by) : ''} · ${fmtDate(s.signed_off_at)}</p>` : ''}</div>${s.signed_off_at ? '' : `<button type="button" class="btn ghost sm" data-act="skill-sign" data-id="${esc(s.id)}">Approve</button>`}</div>`).join('')}
       <form class="row add-skill" data-ap="${esc(ap.id)}" novalidate><input class="grow" id="sk-${esc(ap.id)}" maxlength="120" placeholder="Add a skill" aria-label="New skill for ${esc(p.full_name || 'apprentice')}"><button class="btn ghost sm" type="submit">Add</button></form>
     </section>`;
   }).join('')}`;
+}
+
+/* ---------------- messages --------------------------------------------- */
+function msgCard() {
+  const n = unread();
+  return n ? `<button type="button" class="tap msg-card" data-act="tab" data-v="msgs"><div class="between"><div class="row">${ICON.msgs}<b>${n} new message${n === 1 ? '' : 's'}</b></div><span class="link">Open</span></div></button>` : '';
+}
+function messagesView() {
+  const learner = S.me.role === 'learner';
+  const empty = learner
+    ? (S.me.trades && S.me.trades.length ? 'No messages yet. We\'ll let you know here when a shop posts a job in your trades or answers your application.'
+                                         : 'No messages yet. Pick the trades you want under Account and we\'ll tell you when a shop posts a job in them.')
+    : 'No messages yet. We\'ll let you know here when someone applies or logs hours.';
+  return `<div class="stack"><h1 class="h1">Messages</h1><p class="muted small">${learner ? 'New jobs in your trades and updates on your applications.' : 'New applicants and updates from your crew.'}${S.me.email_updates === false ? '' : ' We email you a copy too.'}</p></div>
+  <div class="list">${S.notes.length ? S.notes.map(n => `<button type="button" class="tap note-item" data-act="open-note" data-id="${esc(n.id)}"><div class="row" style="align-items:flex-start">
+      <span class="udot ${S.newNotes.includes(n.id) ? 'on' : ''}" aria-hidden="true"></span>
+      <div class="grow"><div class="between"><b>${esc(n.title)}</b>${S.newNotes.includes(n.id) ? '<span class="chip hot">New</span>' : ''}</div><p class="small">${esc(n.body)}</p><p class="small muted">${ago(n.created_at)}</p></div></div></button>`).join('')
+    : `<div class="card"><p class="small">${empty}</p></div>`}</div>`;
+}
+// Opening Messages marks everything read (the "New" tags stay until they leave).
+async function markNotesRead() {
+  const ids = S.notes.filter(n => !n.read_at).map(n => n.id);
+  S.newNotes = ids;
+  if (!ids.length) return;
+  const at = new Date().toISOString();
+  S.notes.forEach(n => { if (!n.read_at) n.read_at = at; });
+  try { await api.update('notifications?id=' + inList(ids), { read_at: at }); } catch (e) { /* shows as new again next time */ }
+}
+function openNote(n) {
+  const learner = S.me.role === 'learner';
+  S.sub = null;
+  if (learner) {
+    if (n.job_id && S.jobs.some(j => j.id === n.job_id) && /job_|invited|hired|declined/.test(n.kind)) { S.sub = { t: 'job', id: n.job_id }; return; }
+    S.tab = /hours|tracking/.test(n.kind) ? 'hours' : 'jobs';
+  } else {
+    if (n.app_id && S.apps.some(a => a.id === n.app_id) && /applied|withdrawn/.test(n.kind)) { S.sub = { t: 'person', id: n.app_id }; return; }
+    S.tab = n.kind === 'hours_logged' ? 'sign' : n.kind === 'verified' ? 'post' : /applied|withdrawn/.test(n.kind) ? 'people' : 'home';
+  }
+}
+
+/* ---------------- two-factor setup ------------------------------------- */
+function twoFactorView(sub) {
+  const f = sub.f || {}, t = f.totp || {};
+  return `${back('Account', 'account')}
+  <div class="stack"><h1 class="h1">Turn on two-factor login</h1>
+  <p class="muted">When you sign in, you'll also enter a code from an app on your phone. Someone who learns your password still can't get in.</p></div>
+  <ol class="steps">
+    <li><b>Get an authenticator app.</b> <span class="small">Google Authenticator or Microsoft Authenticator (both free), or the Passwords app that comes on iPhone.</span></li>
+    <li><b>Add TradeStart to it.</b>
+      <div class="stack" style="margin-top:8px">
+        ${t.uri ? `<a class="btn sm" href="${esc(t.uri)}">Add to my authenticator app</a>` : ''}
+        ${t.qr_code ? `<div class="qr"><img src="${esc(t.qr_code)}" alt="Setup QR code" width="180" height="180"><p class="small muted">Or scan this from another device.</p></div>` : ''}
+        ${t.secret ? `<p class="small">Or type this setup key: <span class="key sel">${esc(t.secret)}</span> <button type="button" class="link" data-act="copy" data-v="${esc(t.secret)}">Copy</button></p>` : ''}
+      </div></li>
+    <li><b>Enter the 6-digit code it shows.</b>
+      <form class="stack" id="tf-form" novalidate style="margin-top:8px">
+        <div class="field"><label for="tf-code" class="vh">6-digit code</label><input id="tf-code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"></div>
+        <button class="btn block" type="submit" ${S.busy ? 'disabled' : ''}>Turn on</button>
+      </form></li>
+  </ol>`;
 }
 
 /* ---------------- shared screens: report, account, delete -------------- */
@@ -555,6 +667,18 @@ function accountView() {
       ${programQs('ac', S.shop)}`}
     <button class="btn block" type="submit" ${S.busy ? 'disabled' : ''}>Save changes</button>
   </form>
+  <section class="card stack"><h2 class="h2">Sign-in &amp; security</h2>
+    <form class="stack" id="pw-form" novalidate>${userHint()}
+      ${pwField('pw-change', api.hasPassword() ? 'New password' : 'Create a password', 'new-password')}
+      <button class="btn ghost sm" type="submit" ${S.busy ? 'disabled' : ''}>${api.hasPassword() ? 'Change password' : 'Save password'}</button>
+    </form>
+    <div class="between" style="margin-top:6px"><div class="grow"><b>Two-factor login</b><p class="small muted">${api.hasTwoFactor() ? 'On. You enter a code from your authenticator app when you sign in.' : 'Off. Adds a code from an authenticator app when you sign in, for extra protection.'}</p></div>${api.hasTwoFactor() ? '<span class="chip ok">On</span>' : ''}</div>
+    ${api.hasTwoFactor() ? '<button type="button" class="btn ghost sm" data-act="tf-stop">Turn off two-factor</button>' : '<button type="button" class="btn ghost sm" data-act="tf-start">Turn on two-factor</button>'}
+  </section>
+  <section class="card stack"><h2 class="h2">Notifications</h2>
+    <label class="row small" style="font-weight:600"><input type="checkbox" id="ac-mail" data-act="email-toggle" ${p.email_updates === false ? '' : 'checked'} style="accent-color:var(--accent);width:20px;height:20px;flex:none"> Email me a copy of my messages</label>
+    <p class="small muted">${learner ? 'You get a message when a job is posted in your trades, and when a shop answers your application.' : 'You get a message when someone applies, withdraws, or logs hours.'} Phone notifications come with the App Store and Google Play version.</p>
+  </section>
   <section class="card stack"><h2 class="h2">Blocked</h2>
     ${S.blocks.length ? S.blocks.map(b => `<div class="between"><span class="small">Blocked ${fmtDate(b.created_at)}</span><button type="button" class="btn ghost sm" data-act="unblock" data-user="${esc(b.blocked_id)}">Unblock</button></div>`).join('') : '<p class="small muted">You haven\'t blocked anyone.</p>'}
   </section>
@@ -576,7 +700,10 @@ function deleteView() {
 }
 
 /* ---------------- shell ------------------------------------------------ */
-const TABS = { learner: [['home', 'Home'], ['jobs', 'Jobs'], ['hours', 'Hours'], ['learn', 'Learn']], shop: [['home', 'Home'], ['post', 'Post'], ['people', 'People'], ['sign', 'Sign off']] };
+const TABS = {
+  learner: [['home', 'Home'], ['jobs', 'Find jobs'], ['hours', 'My hours'], ['learn', 'Learn'], ['msgs', 'Messages']],
+  shop: [['home', 'Home'], ['post', 'Post a job'], ['people', 'Applicants'], ['sign', 'Hours'], ['msgs', 'Messages']]
+};
 // Keep anything the user has typed when the screen redraws in the background.
 function snapshotFields() {
   const out = {}, a = document.activeElement;
@@ -610,25 +737,29 @@ function draw() {
   $('#tabs').hidden = !inApp;
   $('#acct').hidden = !inApp;
   if (S.view === 'boot') { v.innerHTML = '<p class="muted" style="padding-top:40px;text-align:center">Loading…</p>'; return; }
-  if (S.loadError && S.view !== 'welcome') { v.innerHTML = `<div class="card stack" style="margin-top:20px"><p>${esc(S.loadError)}</p><button type="button" class="btn" data-act="retry">Try again</button></div>`; return; }
+  if (S.loadError && api.session && !['welcome', 'login', 'email', 'code'].includes(S.view)) { v.innerHTML = `<div class="card stack" style="margin-top:20px"><p>${esc(S.loadError)}</p><button type="button" class="btn" data-act="retry">Try again</button></div>`; return; }
   if (S.view === 'welcome') { v.innerHTML = welcome(); return; }
   if (S.view === 'email') { v.innerHTML = emailStep(); return; }
   if (S.view === 'code') { v.innerHTML = codeStep(); return; }
+  if (S.view === 'login') { v.innerHTML = loginStep(); return; }
+  if (S.view === 'mfa') { v.innerHTML = mfaStep(); return; }
+  if (S.view === 'setpw') { v.innerHTML = setPwStep(); return; }
   if (S.view === 'onboard') { v.innerHTML = onboard(); return; }
   const role = S.me.role;
   $('#tabs-in').innerHTML = TABS[role].map(([k, n]) => {
     const pend = role === 'shop' ? S.allHours.filter(h => h.status === 'pending').length : 0;
-    const badge = k === 'sign' && pend ? `<span class="dot">${pend}</span>` : '';
+    const cnt = k === 'sign' ? pend : k === 'msgs' ? unread() : 0;
+    const badge = cnt ? `<span class="dot" aria-label="${cnt} new">${cnt > 9 ? '9+' : cnt}</span>` : '';
     return `<button type="button" data-act="tab" data-v="${k}" aria-current="${S.tab === k && !S.sub}">${ICON[k]}${n}${badge}</button>`;
   }).join('');
   let h;
   const sub = S.sub;
   if (sub) {
-    h = { job: () => jobDetail(sub.id), quiz: quizView, person: () => personDetail(sub.id), report: () => reportView(sub), block: () => blockConfirm(sub), account: accountView, delete: deleteView }[sub.t]();
+    h = { job: () => jobDetail(sub.id), quiz: quizView, person: () => personDetail(sub.id), report: () => reportView(sub), block: () => blockConfirm(sub), account: accountView, delete: deleteView, twofactor: () => twoFactorView(sub) }[sub.t]();
   } else if (role === 'learner') {
-    h = { home: learnerHome, jobs: learnerJobs, hours: learnerHours, learn: learnerLearn }[S.tab]();
+    h = { home: learnerHome, jobs: learnerJobs, hours: learnerHours, learn: learnerLearn, msgs: messagesView }[S.tab]();
   } else {
-    h = { home: shopHome, post: shopPost, people: shopPeople, sign: shopSign }[S.tab]();
+    h = { home: shopHome, post: shopPost, people: shopPeople, sign: shopSign, msgs: messagesView }[S.tab]();
   }
   v.innerHTML = h;
 }
@@ -657,7 +788,7 @@ document.addEventListener('click', async e => {
   const a = b.dataset.act, v = b.dataset.v, id = b.dataset.id;
   switch (a) {
     case 'vet': S.vetOnly = b.checked; render(); return;
-    case 'pick': go(() => { S.pickRole = v || null; S.view = 'email'; }); setTimeout(() => { const i = $('#in-email'); if (i) i.focus(); }, 0); return;
+    case 'pick': go(() => { S.pickRole = v || null; S.forgot = false; S.view = 'email'; }); setTimeout(() => { const i = $('#in-email'); if (i) i.focus(); }, 0); return;
     case 'to-welcome': go(() => { S.view = 'welcome'; }); return;
     case 'to-email': go(() => { S.view = 'email'; }); return;
     case 'resend':
@@ -666,7 +797,25 @@ document.addEventListener('click', async e => {
       S.busy = false; render(); tickResend(); return;
     case 'ob-role': S.pickRole = v; render(); return;
     case 'retry': S.view = 'boot'; render(); refresh(); return;
-    case 'tab': S.dirty = false; S.sub = null; S.tab = v; render(); window.scrollTo(0, 0); refresh(); return;
+    case 'tab':
+      S.dirty = false; S.sub = null; S.tab = v; S.newNotes = [];
+      if (v === 'msgs') await markNotesRead();
+      render(); window.scrollTo(0, 0); refresh(); return;
+    case 'open-note': { const n = S.notes.find(x => x.id === id); if (n) go(() => openNote(n)); return; }
+    case 'to-login': go(() => { S.view = 'login'; S.forgot = false; S.pickRole = null; }); return;
+    case 'forgot': go(() => { S.email = val('in-email').toLowerCase() || S.email; S.forgot = true; S.pickRole = null; S.view = 'email'; }); return;
+    case 'code-login': go(() => { S.email = val('in-email').toLowerCase() || S.email; S.forgot = false; S.pickRole = null; S.view = 'email'; }); return;
+    case 'show-pw': { const i = document.getElementById(v); if (i) { const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show'; } return; }
+    case 'skip-pw': go(() => { S.pwSkipped = true; S.view = 'app'; }); return;
+    case 'copy': try { await navigator.clipboard.writeText(v); toast('Copied'); } catch (err) { toast('Press and hold the key to copy it'); } return;
+    case 'tf-start': {
+      S.busy = true;
+      try { const f = await api.startTwoFactor(); S.busy = false; go(() => { S.sub = { t: 'twofactor', f }; }); }
+      catch (err) { S.busy = false; fail(err); render(); }
+      return;
+    }
+    case 'tf-stop': act(() => api.stopTwoFactor(), 'Two-factor login is off'); return;
+    case 'email-toggle': act(() => api.update('profiles?id=eq.' + enc(api.session.user.id), { email_updates: b.checked }), b.checked ? 'We\'ll email you a copy of your messages' : 'Emails off. Messages still show in the app.'); return;
     case 'close': go(() => { S.sub = null; }); return;
     case 'account': go(() => { S.sub = { t: 'account' }; }); return;
     case 'open-job': go(() => { S.sub = { t: 'job', id }; }); return;
@@ -680,8 +829,8 @@ document.addEventListener('click', async e => {
     case 'del-hours': act(() => api.remove('hour_entries?id=eq.' + enc(id)), 'Entry deleted'); return;
     case 'app-status': act(() => api.update('applications?id=eq.' + enc(id), { status: v }), { invited: 'Marked invited. Call them to set up an interview.', declined: 'Marked not a fit', hired: 'Marked hired' }[v]); return;
     case 'toggle-job': { const j = S.myJobs.find(x => x.id === id); act(() => api.update('jobs?id=eq.' + enc(id), { is_open: !j.is_open }), j.is_open ? 'Job closed' : 'Job reopened'); return; }
-    case 'hours-status': act(() => api.update('hour_entries?id=eq.' + enc(id), { status: v }), v === 'approved' ? 'Hours signed off' : 'Marked with a question. Talk with your apprentice.'); return;
-    case 'skill-sign': act(() => api.update('skills?id=eq.' + enc(id), { signed_off_at: new Date().toISOString(), signed_by: S.me.full_name }), 'Skill signed off'); return;
+    case 'hours-status': act(() => api.update('hour_entries?id=eq.' + enc(id), { status: v }), v === 'approved' ? 'Hours approved' : 'Marked with a question. Talk with your apprentice.'); return;
+    case 'skill-sign': act(() => api.update('skills?id=eq.' + enc(id), { signed_off_at: new Date().toISOString(), signed_by: S.me.full_name }), 'Skill approved'); return;
     case 'report': go(() => { S.sub = { t: 'report', job: b.dataset.job || null, user: b.dataset.user || null, back: S.sub }; }); return;
     case 'block': go(() => { S.sub = { t: 'block', user: b.dataset.user, name: b.dataset.name || 'this account', back: S.sub }; }); return;
     case 'block-yes': {
@@ -708,7 +857,7 @@ document.addEventListener('change', e => {
 document.addEventListener('input', e => {
   if (e.target.closest && e.target.closest('#view')) S.dirty = true;
   if (e.target.id === 'del-confirm') { const btn = $('#del-btn'); if (btn) btn.disabled = e.target.value.trim().toUpperCase() !== 'DELETE'; }
-  if (e.target.id === 'in-code') { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); }
+  if (['in-code', 'in-totp', 'tf-code'].includes(e.target.id)) { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); }
 });
 document.addEventListener('submit', async e => {
   e.preventDefault();
@@ -721,6 +870,40 @@ document.addEventListener('submit', async e => {
     catch (err) { fail(err); }
     S.busy = false; render(); tickResend();
     if (S.view === 'code') { const i = $('#in-code'); if (i) i.focus(); }
+    return;
+  }
+  if (f.id === 'login-form') {
+    const email = val('in-email').toLowerCase(), pw = (document.getElementById('in-pw') || {}).value || '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { toast('Enter a valid email address'); return; }
+    if (!pw) { toast('Enter your password'); return; }
+    S.busy = true; S.email = email; render();
+    try { await api.signInPassword(email, pw); S.busy = false; S.forgot = false; S.view = 'boot'; render(); await refresh(); if (S.view === 'app') toast('Signed in'); }
+    catch (err) { S.busy = false; S.dirty = true; fail(err); render(); }
+    return;
+  }
+  if (f.id === 'setpw-form' || f.id === 'pw-form') {
+    const box = f.id === 'setpw-form' ? 'pw-new' : 'pw-change';
+    const pw = (document.getElementById(box) || {}).value || '';
+    if (pw.length < 8) { toast('Use at least 8 characters'); return; }
+    if (f.id === 'setpw-form') {
+      S.busy = true; render();
+      try { await api.setPassword(pw); S.busy = false; S.forgot = false; S.view = 'app'; render(); toast('Password saved. Use it next time you sign in.'); }
+      catch (err) { S.busy = false; fail(err); render(); }
+    } else {
+      await act(() => api.setPassword(pw), 'Password saved');
+    }
+    return;
+  }
+  if (f.id === 'mfa-form' || f.id === 'tf-form') {
+    const code = val(f.id === 'mfa-form' ? 'in-totp' : 'tf-code');
+    if (!/^\d{6}$/.test(code)) { toast('Enter the 6-digit code from your authenticator app'); return; }
+    const factor = f.id === 'mfa-form' ? (api.session.user.factors[0] || {}).id : S.sub.f.id;
+    S.busy = true; render();
+    try {
+      await api.checkTwoFactor(factor, code); S.busy = false;
+      if (f.id === 'tf-form') { S.sub = { t: 'account' }; toast('Two-factor login is on'); }
+      S.view = 'boot'; render(); await refresh();
+    } catch (err) { S.busy = false; fail(err); render(); }
     return;
   }
   if (f.id === 'code-form') {
@@ -766,7 +949,7 @@ document.addEventListener('submit', async e => {
     if (!(hrs > 0) || hrs > 16) { toast('Enter hours between 0.5 and 16'); return; }
     if (!what) { toast('Say what you worked on'); return; }
     if (date > today()) { toast('That date can\'t be in the future'); return; }
-    act(() => api.insert('hour_entries', { apprenticeship_id: S.ap.id, work_date: date, hours: hrs, description: what }), 'Sent to your shop for sign-off');
+    act(() => api.insert('hour_entries', { apprenticeship_id: S.ap.id, work_date: date, hours: hrs, description: what }), 'Sent to your shop for approval');
     return;
   }
   if (f.id === 'post-form') {
@@ -782,7 +965,7 @@ document.addEventListener('submit', async e => {
     }
     const teach = val('p-teach').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 12);
     const row = { shop_id: S.shop.id, trade: val('p-trade'), title, pay, town, hours, teach, needs: val('p-need') || null, gi_bill: S.shop.va_program === 'approved' && checked('p-gi') };
-    await act(() => api.insert('jobs', row), 'Opening posted. Learners can see it now.');
+    await act(() => api.insert('jobs', row), 'Job posted. People in that trade get a message about it.');
     S.tab = 'home'; render();
     return;
   }

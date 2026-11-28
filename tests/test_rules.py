@@ -1,7 +1,7 @@
 """Tries every allowed and forbidden action against the TradeStart database
 as different people, and reports anything that doesn't behave as expected.
 Run: python3 test_rules.py  (needs the local test database from run_tests.sh)"""
-import subprocess, sys, os
+import json, subprocess, sys, os
 
 SOCK = os.environ.get("PGSOCK", "/tmp/jm-pg/sock")
 PSQL = ["psql", "-h", SOCK, "-p", "5499", "-U", "postgres", "-d", "jm", "-tAq", "-v", "ON_ERROR_STOP=1"]
@@ -19,7 +19,7 @@ EMAILS = {"admin": "info@coastlinecode.com", "fake": "INFO@coastlinecode.com.evi
 passed, failed = 0, []
 
 
-def run(who, sql):
+def run(who, sql, aal="aal1"):
     """Run sql as `who` (a key in U, 'anon', or None for TradeStart staff)."""
     if who is None:
         script = sql
@@ -27,16 +27,17 @@ def run(who, sql):
         script = f"begin; set local role anon; {sql}; commit;"
     else:
         script = (f"begin; set local role authenticated; "
-                  f"select set_config('request.jwt.claim.sub', '{U[who]}', true) \\g /dev/null\n"
+                  f"select set_config('request.jwt.claim.sub', '{U[who]}', true), "
+                  f"set_config('request.jwt.claims', '{json.dumps({'sub': U[who], 'aal': aal})}', true) \\g /dev/null\n"
                   f"{sql}; commit;")
     p = subprocess.run(PSQL, input=script, capture_output=True, text=True)
     return p.returncode == 0, (p.stdout.strip() if p.returncode == 0 else p.stderr.strip().splitlines()[-1])
 
 
-def check(label, who, sql, expect):
+def check(label, who, sql, expect, aal="aal1"):
     """expect: 'ok', 'fail', or an exact output string (e.g. a row count)."""
     global passed
-    ok, out = run(who, sql)
+    ok, out = run(who, sql, aal)
     good = (expect == "ok" and ok) or (expect == "fail" and not ok) or (ok and out == str(expect))
     if good:
         passed += 1
@@ -82,6 +83,8 @@ check("Learner adds a phone number", "L1",
       count("update profiles set phone='228-555-0142' where id=auth.uid() returning 1"), "1")
 check("Can edit own profile details", "L1",
       count("update profiles set town='Biloxi' where id=auth.uid() returning 1"), "1")
+run("L1", "update profiles set trades='{hvac}' where id=auth.uid()")
+run("L2", "update profiles set trades='{weld}' where id=auth.uid()")
 
 print("\nShops and verification")
 check("Can't create a shop already verified", "shopA",
@@ -102,6 +105,11 @@ print("  (TradeStart verifies Sound Side Heating & Air)")
 print("\nJobs")
 check("Verified shop posts a job", "shopA",
       "insert into jobs(shop_id,trade,title,town,pay,gi_bill) values (private.my_shop_id(),'hvac','Apprentice HVAC Tech','Gulfport','$16/hr',true)", "ok")
+check("Verified shop can post an Automotive job", "shopA",
+      count("insert into jobs(shop_id,trade,title,town,pay,is_open) values (private.my_shop_id(),'auto','Lube Tech','Gulfport','$14/hr',false) returning 1"), "1")
+check("Made-up trades are refused", "shopA",
+      "insert into jobs(shop_id,trade,title,town,pay) values (private.my_shop_id(),'boats','Boat Helper','Gulfport','$14/hr')", "fail")
+run(None, "delete from jobs where trade='auto'")
 check("Unverified shop still can't post", "shopB",
       "insert into jobs(shop_id,trade,title,town,pay) values (private.my_shop_id(),'weld','Welder','Biloxi','$20/hr')", "fail")
 check("Shop can't post a job under another shop", "shopB",
@@ -176,6 +184,34 @@ check("Learner can't sign off own skills", "L1", count("update skills set signed
 check("Learner sees the checklist", "L1", count("select 1 from skills"), "1")
 check("Shop signs off a skill", "shopA", count("update skills set signed_off_at=now(), signed_by='Dale, owner' returning 1"), "1")
 
+print("\nMessages")
+check("Learner who picked HVAC got the new HVAC job", "L1", count("select 1 from notifications where kind='job_posted'"), "1")
+check("Learner who picked welding didn't", "L2", count("select 1 from notifications"), "0")
+check("Shop was told it's verified", "shopA", count("select 1 from notifications where kind='verified'"), "1")
+check("Shop got a message for each applicant", "shopA", count("select 1 from notifications where kind='applied'"), "2")
+check("Learner was told about the interview", "L1", "select title from notifications where kind='invited'", "Sound Side Heating & Air wants to interview you")
+check("Learner was told they're hired", "L1", count("select 1 from notifications where kind='hired'"), "1")
+check("Learner was told hours tracking started", "L1", count("select 1 from notifications where kind='tracking'"), "1")
+check("Shop was told hours were logged", "shopA", count("select 1 from notifications where kind='hours_logged'"), "1")
+check("Learner was told hours were approved", "L1", count("select 1 from notifications where kind='hours_approved'"), "1")
+check("No one else can read someone's messages", "L3", count(f"select 1 from notifications where user_id='{U['L1']}'"), "0")
+check("Learner marks messages read", "L1", count("update notifications set read_at=now() returning 1"), "5")
+check("Can't rewrite a message", "L1", "update notifications set title='x'", "fail")
+check("Can't create messages directly", "L1", f"insert into notifications(user_id,kind,title) values ('{U['L3']}','x','Fake message')", "fail")
+check("Can't mark someone else's read", "L3", count("update notifications set read_at=now() returning 1"), "0")
+check("Learner turns off email copies", "L1", count("update profiles set email_updates=false where id=auth.uid() returning 1"), "1")
+
+print("\nTwo-factor login")
+run(None, f"insert into auth.mfa_factors(user_id,status) values ('{U['L3']}','verified')")
+check("With 2-factor on, password alone can't read their data", "L3", count("select 1 from profiles where id=auth.uid()"), "0")
+check("With 2-factor on, password alone can't change data", "L3", count("update profiles set town='X' where id=auth.uid() returning 1"), "0")
+check("With 2-factor on, password alone can't delete the account", "L3", "select delete_my_account()", "fail")
+check("After the authenticator code, everything works", "L3", count("select 1 from profiles where id=auth.uid()"), "1", aal="aal2")
+check("A started-but-unfinished 2-factor setup doesn't lock anyone out", "L2", count("select 1 from profiles where id=auth.uid()"), "1")
+run(None, f"insert into auth.mfa_factors(user_id,status) values ('{U['L2']}','unverified')")
+check("(still fine with an unverified factor)", "L2", count("select 1 from profiles where id=auth.uid()"), "1")
+run(None, f"delete from auth.mfa_factors where user_id='{U['L3']}'")  # L3 turns 2-factor back off
+
 print("\nReports and blocking")
 check("Learner reports a job post", "L1", f"insert into reports(reporter_id,job_id,reason,details) values (auth.uid(),'{job}','scam','Asked me to pay for training')", "ok")
 check("Can't file a report as someone else", "L1", f"insert into reports(reporter_id,job_id,reason) values ('{U['L3']}','{job}','scam')", "fail")
@@ -225,7 +261,15 @@ check("Admin marks the report reviewed", "admin",
       f"select admin_set_report_status('{report_id}', 'reviewed')", "ok")
 check("Report shows as reviewed", None, f"select status from reports where id='{report_id}'", "reviewed")
 check("Regular user can't close jobs through admin tools", "L1", f"select admin_close_job('{job}')", "fail")
+run("L2", f"insert into applications(job_id,learner_id) values ('{job}',auth.uid())")
 check("Admin takes down a reported job", "admin", f"select admin_close_job('{job}')", "ok")
+check("Applicant still waiting is told the job closed", "L2", count("select 1 from notifications where kind='job_closed'"), "1")
+check("Applicant who withdrew isn't bothered", "L3", count("select 1 from notifications where kind='job_closed'"), "0")
+check("Hired learner isn't", "L1", count("select 1 from notifications where kind='job_closed'"), "0")
+run(None, f"insert into auth.mfa_factors(user_id,status) values ('{U['admin']}','verified')")
+check("Admin with 2-factor needs the code for admin tools", "admin", "select admin_shops()", "fail")
+check("Admin with the code gets in", "admin", count("select admin_shops()"), "1", aal="aal2")
+run(None, f"delete from auth.mfa_factors where user_id='{U['admin']}'")
 check("Taken-down job is closed", None, f"select is_open from jobs where id='{job}'", "f")
 shopA_id = ids("shops", f"owner_id='{U['shopA']}'")[0]
 check("Un-verifying a shop closes its jobs", "admin",

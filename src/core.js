@@ -40,10 +40,52 @@ const api = {
     if (!r.ok) throw new ApiError(r.status, body);
     return body;
   },
-  auth(path, body, token) {
+  auth(path, body, token, method) {
     const h = { apikey: CFG.key, 'Content-Type': 'application/json' };
     if (token) h.Authorization = 'Bearer ' + token;
-    return this.call(CFG.url + '/auth/v1/' + path, { method: 'POST', headers: h, body: JSON.stringify(body || {}) });
+    const m = method || 'POST';
+    return this.call(CFG.url + '/auth/v1/' + path, { method: m, headers: h, body: m === 'GET' || m === 'DELETE' ? undefined : JSON.stringify(body || {}) });
+  },
+  /* ---- passwords ---- */
+  async signInPassword(email, password) { this.save(await this.auth('token?grant_type=password', { email, password })); },
+  async setPassword(password) {
+    const u = await this.auth('user', { password, data: { pw: true } }, await this.token(), 'PUT');
+    this.keepUser(u);
+  },
+  hasPassword() { return !!(this.session && this.session.user.pw); },
+  /* ---- the signed-in user's account details (password set? 2-factor?) ---- */
+  async syncUser() { this.keepUser(await this.auth('user', null, await this.token(), 'GET')); },
+  keepUser(u) {
+    if (!this.session || !u) return;
+    this.session.user.pw = !!(u.user_metadata && u.user_metadata.pw);
+    this.session.user.factors = (u.factors || []).filter(f => f.status === 'verified').map(f => ({ id: f.id }));
+    store.set('jm.session', this.session);
+  },
+  /* ---- two-factor (authenticator app) ---- */
+  aal() {
+    try { return JSON.parse(atob(this.session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal || 'aal1'; }
+    catch (e) { return 'aal1'; }
+  },
+  hasTwoFactor() { return !!(this.session && (this.session.user.factors || []).length); },
+  needsSecondStep() { return this.hasTwoFactor() && this.aal() !== 'aal2'; },
+  async startTwoFactor() {
+    const t = await this.token();
+    // Clear any half-finished setup first, so starting over always works.
+    const u = await this.auth('user', null, t, 'GET');
+    for (const f of (u.factors || []).filter(x => x.status !== 'verified')) { try { await this.auth('factors/' + f.id, null, t, 'DELETE'); } catch (e) { /* ignore */ } }
+    return this.auth('factors', { factor_type: 'totp', friendly_name: 'TradeStart ' + new Date().toISOString().slice(0, 16), issuer: 'TradeStart' }, t);
+  },
+  async checkTwoFactor(factorId, code) {
+    const t = await this.token();
+    const ch = await this.auth('factors/' + factorId + '/challenge', {}, t);
+    const s = await this.auth('factors/' + factorId + '/verify', { challenge_id: ch.id, code }, t);
+    this.save(s);
+    await this.syncUser();
+  },
+  async stopTwoFactor() {
+    const t = await this.token();
+    for (const f of (this.session.user.factors || [])) await this.auth('factors/' + f.id, null, t, 'DELETE');
+    await this.syncUser();
   },
   sendCode(email) { return this.auth('otp', { email, create_user: true }); },
   // Ask for a sign-in code without tripping the email limits: if a code went
@@ -70,6 +112,7 @@ const api = {
       expires_at: s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600),
       user: { id: s.user.id, email: s.user.email }
     };
+    this.keepUser(s.user);
     store.set('jm.session', this.session);
   },
   async token() {
@@ -109,6 +152,12 @@ function friendly(e) {
   if (e.signedOut) return 'Please sign in again.';
   const m = String(e.message || '');
   if (e.status === 429 || /rate limit|too many/i.test(m)) return 'Too many tries in a row. Wait a few minutes, then try again.';
+  if (e.code === 'invalid_credentials' || /invalid login credentials/i.test(m)) return 'That email and password don\'t match. Check them, or tap "Forgot password?"';
+  if (e.code === 'weak_password' || /password should|password is too/i.test(m)) return 'Pick a stronger password: at least 8 characters.';
+  if (e.code === 'same_password' || /different from the old/i.test(m)) return 'That\'s already your password. Pick a new one.';
+  if (e.code === 'reauthentication_needed' || /reauthenticat/i.test(m)) return 'For your security, sign in with an emailed code first, then change your password.';
+  if (e.code === 'mfa_verification_failed' || /invalid totp|mfa.*fail/i.test(m)) return 'That code didn\'t match. Use the newest 6-digit code in your authenticator app.';
+  if (/aal2|mfa/i.test(m)) return 'Enter the code from your authenticator app first.';
   if (/otp|token has expired|invalid.*token|expired/i.test(m) || e.code === 'otp_expired') return 'That code didn\'t work or has expired. Check it, or send a new one.';
   if (/email.*invalid|invalid.*email/i.test(m)) return 'That email address doesn\'t look right.';
   if (/duplicate key.*applications/i.test(m)) return 'You already applied to this job.';

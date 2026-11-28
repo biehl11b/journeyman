@@ -22,16 +22,27 @@ last_sent = {}
 ACCESS_TTL = int(os.environ.get('ACCESS_TTL', '3600'))
 PSQL = ['psql', '-h', SOCK, '-p', '5499', '-U', 'postgres', '-d', DB, '-tAq', '-v', 'ON_ERROR_STOP=1']
 
-codes, refresh_tokens = {}, {}
+codes, refresh_tokens, challenges = {}, {}, {}
+
+
+def pw_hash(uid, pw): return hashlib.sha256(f'{uid}:{pw}'.encode()).hexdigest()
+
+
+def totp(secret, step=0):
+    key = base64.b32decode(secret + '=' * (-len(secret) % 8))
+    counter = int(time.time() // 30) + step
+    h = hmac.new(key, counter.to_bytes(8, 'big'), hashlib.sha1).digest()
+    o = h[-1] & 15
+    return f'{(int.from_bytes(h[o:o + 4], "big") & 0x7fffffff) % 1000000:06d}'
 IDENT = re.compile(r'^[a-z_][a-z0-9_]*$')
 
 
 def b64(b): return base64.urlsafe_b64encode(b).rstrip(b'=').decode()
 
 
-def make_jwt(sub, email):
+def make_jwt(sub, email, aal='aal1'):
     head = b64(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())
-    body = b64(json.dumps({'sub': sub, 'email': email, 'role': 'authenticated', 'exp': int(time.time()) + ACCESS_TTL}).encode())
+    body = b64(json.dumps({'sub': sub, 'email': email, 'role': 'authenticated', 'aal': aal, 'exp': int(time.time()) + ACCESS_TTL}).encode())
     sig = b64(hmac.new(SECRET, f'{head}.{body}'.encode(), hashlib.sha256).digest())
     return f'{head}.{body}.{sig}'
 
@@ -52,12 +63,13 @@ def lit(v):
     return "'" + str(v).replace("'", "''") + "'"
 
 
-def sql(statement, sub=None, superuser=False):
+def sql(statement, sub=None, superuser=False, aal='aal1'):
     """Run statement as the user (RLS on) and return (ok, output)."""
     if superuser:
         script = statement
     elif sub:
-        script = f"begin; set local role authenticated; select set_config('request.jwt.claim.sub', {lit(sub)}, true) \\g /dev/null\n{statement}; commit;"
+        claims = json.dumps({'sub': sub, 'aal': aal})
+        script = f"begin; set local role authenticated; select set_config('request.jwt.claim.sub', {lit(sub)}, true), set_config('request.jwt.claims', {lit(claims)}, true) \\g /dev/null\n{statement}; commit;"
     else:
         script = f"begin; set local role anon; {statement}; commit;"
     p = subprocess.run(PSQL, input=script, capture_output=True, text=True)
@@ -128,7 +140,7 @@ class H(BaseHTTPRequestHandler):
         self.send_response(204)
         self.send_header('Access-Control-Allow-Origin', '*')
         self.send_header('Access-Control-Allow-Headers', 'apikey, authorization, content-type, prefer')
-        self.send_header('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS')
+        self.send_header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS')
         self.end_headers()
 
     def body(self):
@@ -146,6 +158,7 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self): self.route('GET')
     def do_POST(self): self.route('POST')
     def do_PATCH(self): self.route('PATCH')
+    def do_PUT(self): self.route('PUT')
     def do_DELETE(self): self.route('DELETE')
 
     def route(self, method):
@@ -195,18 +208,75 @@ class H(BaseHTTPRequestHandler):
         if path == 'token' and q.get('grant_type') == 'refresh_token':
             rt = refresh_tokens.pop(b.get('refresh_token'), None)
             if not rt: return self.send(400, {'error_code': 'refresh_token_not_found', 'msg': 'Invalid Refresh Token'})
-            ok, out = sql(f"select email from auth.users where id = {lit(rt)}", superuser=True)
+            uid, aal = rt
+            ok, out = sql(f"select email from auth.users where id = {lit(uid)}", superuser=True)
             if not out: return self.send(400, {'error_code': 'user_not_found', 'msg': 'User not found'})
-            return self.session(rt, out)
+            return self.session(uid, out, aal)
+        if path == 'token' and q.get('grant_type') == 'password':
+            email, pw = str(b.get('email', '')).strip().lower(), str(b.get('password', ''))
+            ok, out = sql(f"select id || '|' || coalesce(pw, '') from auth.users where email = {lit(email)}", superuser=True)
+            uid, _, hashed = out.partition('|') if out else ('', '', '')
+            if not uid or not hashed or hashed != pw_hash(uid, pw):
+                return self.send(400, {'code': 400, 'error_code': 'invalid_credentials', 'msg': 'Invalid login credentials'})
+            return self.session(uid, email)
+        # Everything below needs a signed-in user.
+        sub, claims = self.who()
+        if not sub or sub in ('expired', 'bad'): return self.send(401, {'code': 401, 'error_code': 'bad_jwt', 'msg': 'invalid JWT'})
+        aal = claims.get('aal', 'aal1')
+        if path == 'user' and method == 'GET':
+            return self.send(200, self.user(sub))
+        if path == 'user' and method == 'PUT':
+            if 'password' in b:
+                if len(str(b['password'])) < 8: return self.send(422, {'code': 422, 'error_code': 'weak_password', 'msg': 'Password should be at least 8 characters.'})
+                sql(f"update auth.users set pw = {lit(pw_hash(sub, str(b['password'])))} where id = {lit(sub)}", superuser=True)
+            if isinstance(b.get('data'), dict):
+                sql(f"update auth.users set meta = coalesce(meta, '{{}}'::jsonb) || {lit(json.dumps(b['data']))}::jsonb where id = {lit(sub)}", superuser=True)
+            return self.send(200, self.user(sub))
+        if path == 'factors' and method == 'POST':
+            secret = base64.b32encode(os.urandom(20)).decode().rstrip('=')
+            ok, fid = sql(f"insert into auth.mfa_factors(user_id, friendly_name, secret) values ({lit(sub)}, {lit(b.get('friendly_name'))}, {lit(secret)}) returning id", superuser=True)
+            fid = fid.splitlines()[0]
+            uri = f'otpauth://totp/TradeStart:{sub}?secret={secret}&issuer=TradeStart'
+            svg = "<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><rect width='180' height='180' fill='white'/><text x='10' y='90' font-size='10'>test QR</text></svg>"
+            return self.send(200, {'id': fid, 'type': 'totp', 'friendly_name': b.get('friendly_name'),
+                                   'totp': {'qr_code': 'data:image/svg+xml;utf-8,' + svg, 'secret': secret, 'uri': uri}})
+        m = re.match(r'^factors/([0-9a-f-]{36})(/challenge|/verify)?$', path)
+        if m:
+            fid, action = m.group(1), m.group(2)
+            ok, row = sql(f"select status || '|' || secret from auth.mfa_factors where id = {lit(fid)} and user_id = {lit(sub)}", superuser=True)
+            if not row: return self.send(404, {'code': 404, 'error_code': 'mfa_factor_not_found', 'msg': 'Factor not found'})
+            status, _, secret = row.partition('|')
+            if action == '/challenge':
+                cid = str(uuid.uuid4()); challenges[cid] = fid
+                return self.send(200, {'id': cid, 'type': 'totp', 'expires_at': int(time.time()) + 300})
+            if action == '/verify':
+                if challenges.pop(b.get('challenge_id'), None) != fid:
+                    return self.send(422, {'code': 422, 'error_code': 'mfa_challenge_expired', 'msg': 'Challenge expired'})
+                if str(b.get('code', '')) not in (totp(secret, -1), totp(secret, 0), totp(secret, 1)):
+                    return self.send(422, {'code': 422, 'error_code': 'mfa_verification_failed', 'msg': 'Invalid TOTP code entered'})
+                sql(f"update auth.mfa_factors set status = 'verified' where id = {lit(fid)}", superuser=True)
+                ok, email = sql(f"select email from auth.users where id = {lit(sub)}", superuser=True)
+                return self.session(sub, email, 'aal2')
+            if method == 'DELETE':
+                if status == 'verified' and aal != 'aal2':
+                    return self.send(403, {'code': 403, 'error_code': 'insufficient_aal', 'msg': 'AAL2 required to unenroll verified factor'})
+                sql(f"delete from auth.mfa_factors where id = {lit(fid)}", superuser=True)
+                return self.send(200, {'id': fid})
         if path == 'logout':
             return self.send(204)
         return self.send(404, {'msg': 'not found'})
 
-    def session(self, uid, email):
+    def user(self, uid):
+        ok, out = sql(f"select json_build_object('id', u.id, 'email', u.email, 'user_metadata', coalesce(u.meta, '{{}}'::jsonb), "
+                      f"'factors', coalesce((select json_agg(json_build_object('id', f.id, 'status', f.status, 'factor_type', f.factor_type)) "
+                      f"from auth.mfa_factors f where f.user_id = u.id), '[]'::json)) from auth.users u where u.id = {lit(uid)}", superuser=True)
+        return json.loads(out) if out else {'id': uid}
+
+    def session(self, uid, email, aal='aal1'):
         rt = uuid.uuid4().hex
-        refresh_tokens[rt] = uid
-        self.send(200, {'access_token': make_jwt(uid, email), 'token_type': 'bearer', 'expires_in': ACCESS_TTL,
-                        'expires_at': int(time.time()) + ACCESS_TTL, 'refresh_token': rt, 'user': {'id': uid, 'email': email}})
+        refresh_tokens[rt] = (uid, aal)
+        self.send(200, {'access_token': make_jwt(uid, email, aal), 'token_type': 'bearer', 'expires_in': ACCESS_TTL,
+                        'expires_at': int(time.time()) + ACCESS_TTL, 'refresh_token': rt, 'user': self.user(uid)})
 
     # ---- data ----
     def rest(self, method, path, params):
@@ -219,7 +289,7 @@ class H(BaseHTTPRequestHandler):
             args = self.body() or {}
             if not all(IDENT.match(k) for k in args): raise ValueError('bad argument')
             call = ', '.join(f'{k} => {lit(v if not isinstance(v, bool) else str(v).lower())}' for k, v in args.items())
-            ok, out = sql(f"select {fn}({call})", sub)
+            ok, out = sql(f"select {fn}({call})", sub, aal=(claims or {}).get('aal', 'aal1'))
             if not ok: return self.send(pg_status(out, sub), {'code': '42501' if 'permission' in out else 'P0001', 'message': out})
             if out == '': return self.send(204)
             if out in ('t', 'f'): out = 'true' if out == 't' else 'false'   # booleans come back as JSON
@@ -250,7 +320,7 @@ class H(BaseHTTPRequestHandler):
             stmt = f"with r as (delete from public.{table}{w} returning *) select coalesce(json_agg(r), '[]') from r"
         else:
             return self.send(405, {'message': 'method not allowed'})
-        ok, out = sql(stmt, sub)
+        ok, out = sql(stmt, sub, aal=(claims or {}).get('aal', 'aal1'))
         if not ok:
             code = '42501' if ('permission' in out or 'row-level' in out) else ('23505' if 'duplicate' in out else 'P0001')
             return self.send(pg_status(out, sub), {'code': code, 'message': out, 'details': None, 'hint': None})

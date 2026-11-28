@@ -13,7 +13,10 @@ const psql = q => execFileSync('psql', ['-h', '/tmp/jm-pg/sock', '-p', '5499', '
 
 async function step(name, fn) {
   try { await fn(); passed++; console.log('  pass  ' + name); }
-  catch (e) { failed.push(name); console.log('  FAIL  ' + name + '\n        ' + String(e.message).split('\n')[0]); }
+  catch (e) {
+    failed.push(name); console.log('  FAIL  ' + name + '\n        ' + String(e.message).split('\n')[0]);
+    for (const p of (global.pages || [])) { try { await p.screenshot({ path: `${SHOTS}/FAIL-${failed.length}-${p.who}.png`, fullPage: true }); } catch (x) { /* closed */ } }
+  }
 }
 function expect(cond, msg) { if (!cond) throw new Error(msg); }
 
@@ -26,11 +29,27 @@ async function newUser(browser, name, path) {
   page.on('pageerror', e => page.errors.push(e.message));
   page.on('response', async r => { if (r.url().includes('/v1/') && r.status() >= 400 && !/verify/.test(r.url())) console.log(`        [${name}] ${r.status()} ${r.request().method()} ${r.url().replace(BASE, '/').slice(0, 80)} ${(await r.text().catch(() => '')).slice(0, 140)}`); });
   page.on('console', m => { if (m.type() === 'error' && !/fonts|ERR_FAILED|status of 4\d\d/.test(m.text())) page.errors.push(m.text()); });
-  page.who = name;
+  page.who = name; (global.pages = global.pages || []).push(page);
   await page.goto(BASE + (path || ''));
   return page;
 }
 const code = email => JSON.parse(fs.readFileSync(OTP_LOG, 'utf8'))[email];
+// The same 6-digit code an authenticator app would show for this setup key.
+function totp(secret) {
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = '';
+  for (const ch of secret.replace(/=+$/, '')) bits += A.indexOf(ch).toString(2).padStart(5, '0');
+  const key = Buffer.from(bits.match(/.{8}/g).map(b => parseInt(b, 2)));
+  const ctr = Buffer.alloc(8); ctr.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const h = require('crypto').createHmac('sha1', key).update(ctr).digest();
+  const o = h[h.length - 1] & 15;
+  return String((h.readUInt32BE(o) & 0x7fffffff) % 1000000).padStart(6, '0');
+}
+async function setPassword(page, pw) {
+  await page.waitForSelector('#setpw-form');
+  await page.fill('#pw-new', pw);
+  await page.click('#setpw-form button[type=submit]');
+  await toastMatch(page, /Password saved/);
+}
 // Wait until the toast shows the expected message (old messages don't count).
 async function toastMatch(page, re) {
   try { await page.waitForFunction(src => { const t = document.querySelector('#toast'); return t && !t.hidden && new RegExp(src).test(t.textContent); }, re.source, { timeout: 15000 }); }
@@ -41,7 +60,7 @@ const settled = page => page.waitForFunction(() => !document.body.dataset.loadin
 const tab = async (page, t) => { await page.click(`.tabs [data-v=${t}]`); await page.waitForTimeout(50); await settled(page); };
 const see = async (page, text) => { await page.waitForSelector(`text=${text}`, { timeout: 15000 }); };
 async function signIn(page, email, roleBtn) {
-  await page.click(roleBtn ? `.role-card[data-v=${roleBtn}]` : '[data-act=pick][data-v=""]');
+  await page.click(`.role-card[data-v=${roleBtn}]`);
   await page.fill('#in-email', email);
   await page.click('#email-form button[type=submit]');
   await page.waitForSelector('#in-code');
@@ -121,9 +140,19 @@ async function signIn(page, email, roleBtn) {
     await shop.check('input[name=ob-col][value=interested]');
     await shot(shop, '02b-shop-programs');
   });
-  await step('Shop is created, waiting for verification', async () => {
+  await step('After signing up, the shop is asked to create a password', async () => {
     await shop.check('#ob-adult');
     await shop.click('#ob-form button[type=submit]');
+    await see(shop, 'Create a password');
+    expect(await shop.getAttribute('#pw-new', 'autocomplete') === 'new-password', 'password box not marked for saving');
+    expect(await shop.$eval('input[autocomplete=username]', e => e.value) === 'dale@soundside.test', 'email not paired with password for saving');
+    await shop.fill('#pw-new', 'short');
+    await shop.click('#setpw-form button[type=submit]');
+    await toastMatch(shop, /at least 8/);
+    await shot(shop, '02c-set-password');
+    await setPassword(shop, 'Gulf-Coast-2026');
+  });
+  await step('Shop is created, waiting for verification', async () => {
     await see(shop, 'Checking your business');
     await see(shop, 'usually within 1 business day');
     expect(!(await shop.textContent('main')).includes("We'll call"), 'old call wording still shown');
@@ -168,6 +197,7 @@ async function signIn(page, email, roleBtn) {
   await step('Verified shop posts an opening', async () => {
     await tab(shop, 'home'); await tab(shop, 'post');
     await shop.fill('#p-title', 'Apprentice HVAC Tech');
+    expect((await shop.$$eval('#p-trade option', o => o.map(x => x.textContent))).join() === 'HVAC,Electrical,Plumbing,Welding,Carpentry,Automotive', 'trade list wrong');
     await shop.selectOption('#p-trade', 'hvac');
     await shop.fill('#p-pay', '$16/hr');
     expect(await shop.isHidden('#p-wk'), 'hours-per-week box should start hidden');
@@ -201,6 +231,7 @@ async function signIn(page, email, roleBtn) {
     await learner.check('#ob-adult');
     await shot(learner, '05-learner-onboard');
     await learner.click('#ob-form button[type=submit]');
+    await setPassword(learner, 'Marcus-pass-1');
     await see(learner, 'Hiring near you');
   });
   await step('Learner sees the verified shop\'s job', async () => {
@@ -238,6 +269,20 @@ async function signIn(page, email, roleBtn) {
     await see(learner, 'Withdraw application');
   });
 
+  await step('Shop gets a message about the new applicant, with a badge', async () => {
+    await tab(shop, 'home');
+    expect((await shop.textContent('.tabs [data-v=msgs]')).match(/\d/), 'no unread badge on Messages');
+    await see(shop, 'new message');
+    await tab(shop, 'msgs');
+    await see(shop, 'New applicant: Marcus');
+    expect(await shop.$$eval('main img', x => x.length) === 0, 'name in a message ran as code');
+    expect(!(await shop.textContent('.tabs [data-v=msgs]')).match(/\d/), 'badge should clear once read');
+    await shot(shop, '07b-shop-messages');
+    await shop.click('.note-item:has-text("New applicant")');
+    await see(shop, '228-555-0142');
+    expect(psql("select count(*) from notifications where kind='applied' and read_at is null") === '0', 'not marked read');
+  });
+
   console.log('\nShop reviews, invites, hires and starts tracking');
   await step('Shop sees the applicant with phone, name shown as plain text', async () => {
     await tab(shop, 'people');
@@ -253,9 +298,16 @@ async function signIn(page, email, roleBtn) {
     await shop.click('[data-act=app-status][data-v=hired]');
     await see(shop, 'Start tracking hours');
   });
-  await step('Learner sees they were hired', async () => {
+  await step('Learner sees they were hired, with messages for the interview and the hire', async () => {
     await tab(learner, 'home');
     await see(learner, 'Hired');
+    await tab(learner, 'msgs');
+    await see(learner, "You're hired!");
+    await see(learner, 'Sound Side Heating & Air wants to interview you');
+    await shot(learner, '07c-learner-messages');
+    await learner.click('.note-item:has-text("hired")');
+    await see(learner, 'Apprentice HVAC Tech');
+    await learner.click('.back'); await settled(learner);
   });
   await step('Shop starts hours tracking with prior hours and starter skills', async () => {
     await shop.fill('#ap-prior', '380');
@@ -286,8 +338,8 @@ async function signIn(page, email, roleBtn) {
     await learner.fill('#lg-hrs', '8');
     await learner.fill('#lg-what', 'Service calls with Ray, two blower motors');
     await learner.click('#log-form button[type=submit]');
-    await toastMatch(learner, /sign-off/);
-    await see(learner, 'Waiting on shop');
+    await toastMatch(learner, /for approval/);
+    await see(learner, 'Waiting for approval');
     expect((await learner.textContent('main')).includes('380 / 4,000'), 'progress should not count pending hours');
     await shot(learner, '09-learner-hours');
   });
@@ -296,7 +348,7 @@ async function signIn(page, email, roleBtn) {
     await see(shop, 'Service calls with Ray');
     await shot(shop, '10-shop-signoff');
     await shop.click('[data-act=hours-status][data-v=approved]');
-    await toastMatch(shop, /signed off/i);
+    await toastMatch(shop, /Hours approved/);
     await shop.click('[data-act=skill-sign] >> nth=0');
     const id = await shop.getAttribute('form.add-skill', 'data-ap');
     await shop.fill('#sk-' + id, 'Braze a line set');
@@ -307,7 +359,7 @@ async function signIn(page, email, roleBtn) {
     await tab(learner, 'home'); await tab(learner, 'hours');
     const t = await learner.textContent('main');
     expect(t.includes('388 / 4,000'), 'total wrong: ' + (t.match(/\d[\d,]* \/ 4,000/) || [''])[0]);
-    expect(t.includes('Signed off by Dale Ladner'), 'skill sign-off not shown');
+    expect(t.includes('Approved by Dale Ladner'), 'skill approval not shown');
     expect(t.includes('Braze a line set'), 'added skill missing');
     await shot(learner, '11-learner-signed');
   });
@@ -371,6 +423,8 @@ async function signIn(page, email, roleBtn) {
     await fake.fill('#ob-name', 'Ray Smith'); await fake.fill('#ob-shop', 'Fly-by-Night Contractors');
     await fake.fill('#ob-town', 'Biloxi'); await fake.fill('#ob-phone', '228-555-0199'); await fake.check('#ob-adult');
     await fake.click('#ob-form button[type=submit]');
+    await fake.waitForSelector('#setpw-form');
+    await fake.click('[data-act=skip-pw]');
     await see(fake, 'Checking your business');
   });
   await step('Admin sees it flagged as a personal email and marks it can\'t verify', async () => {
@@ -382,6 +436,9 @@ async function signIn(page, email, roleBtn) {
   await step('That shop sees it couldn\'t be verified and how to fix it', async () => {
     await tab(fake, 'home');
     await see(fake, "We couldn't verify your business");
+    await tab(fake, 'msgs');
+    await see(fake, "We couldn't verify your shop");
+    await tab(fake, 'home');
     await see(fake, 'info@coastlinecode.com');
     await shot(fake, '12c-shop-rejected');
   });
@@ -394,22 +451,72 @@ async function signIn(page, email, roleBtn) {
     await toastMatch(learner, /Saved/);
     expect(psql("select phone from profiles where full_name like 'Marcus%'") === '228-555-0199', 'phone not saved');
   });
-  await step('Sign out, then sign back in lands on home', async () => {
-    await learner.click('[data-act=sign-out]');
+  await step('Sign out, then sign back in with email and password (no code)', async () => {
+    await learner.click('#acct'); await learner.click('[data-act=sign-out]');
     await see(learner, 'Hire the next one');
-    // Signing back in within a minute of the last code: the server asks us to wait,
-    // the app says so and the timer lets them send a fresh code.
-    await learner.click('[data-act=pick][data-v=""]');
+    await learner.click('[data-act=to-login]');
+    expect(await learner.getAttribute('#in-pw', 'autocomplete') === 'current-password', 'password box not set up for Face ID autofill');
     await learner.fill('#in-email', 'marcus@example.test');
+    await learner.fill('#in-pw', 'wrong-password');
+    await learner.click('#login-form button[type=submit]');
+    await toastMatch(learner, /don't match/);
+    await learner.click('[data-act=show-pw]');
+    expect(await learner.getAttribute('#in-pw', 'type') === 'text', 'Show did not reveal the password');
+    await learner.fill('#in-pw', 'Marcus-pass-1');
+    const before = code('marcus@example.test');
+    await learner.click('#login-form button[type=submit]');
+    await see(learner, 'Hey Marcus');
+    expect(code('marcus@example.test') === before, 'a code was emailed for a password sign-in');
+  });
+  await step('Forgot password: emailed code, then a new password', async () => {
+    await learner.click('#acct'); await learner.click('[data-act=sign-out]');
+    await learner.click('[data-act=to-login]');
+    await learner.fill('#in-email', 'marcus@example.test');
+    await learner.click('[data-act=forgot]');
+    await see(learner, 'Reset your password');
     await learner.click('#email-form button[type=submit]');
     await learner.waitForSelector('#in-code');
     if (await learner.isDisabled('#resend')) {
       await learner.waitForSelector('#resend:not([disabled])', { timeout: 70000 });
-      await learner.click('#resend');
-      await toastMatch(learner, /New code sent/);
+      await learner.click('#resend'); await toastMatch(learner, /New code sent/);
     }
     await learner.fill('#in-code', code('marcus@example.test'));
     await learner.click('#code-form button[type=submit]');
+    await see(learner, 'Set a new password');
+    expect(!(await learner.isVisible('[data-act=skip-pw]')), 'reset should not be skippable');
+    await setPassword(learner, 'Marcus-new-2');
+    await see(learner, 'Hey Marcus');
+  });
+  await step('Turn on two-factor with an authenticator app', async () => {
+    await learner.click('#acct');
+    await learner.click('[data-act=tf-start]');
+    await see(learner, 'Turn on two-factor login');
+    const key = (await learner.textContent('.key')).trim();
+    expect((await learner.getAttribute('a:has-text("Add to my authenticator app")', 'href')).startsWith('otpauth://totp/'), 'no authenticator link');
+    expect(await learner.isVisible('.qr img'), 'no QR code');
+    await shot(learner, '12d-two-factor-setup');
+    await learner.fill('#tf-code', '000000' === totp(key) ? '111111' : '000000');
+    await learner.click('#tf-form button[type=submit]');
+    await toastMatch(learner, /didn't match/);
+    await learner.fill('#tf-code', totp(key));
+    await learner.click('#tf-form button[type=submit]');
+    await toastMatch(learner, /Two-factor login is on/);
+    await see(learner, 'On. You enter a code');
+    learner.totpKey = key;
+  });
+  await step('With two-factor on, a password alone only gets to the code screen', async () => {
+    await learner.click('[data-act=sign-out]');
+    await learner.click('[data-act=to-login]');
+    await learner.fill('#in-email', 'marcus@example.test'); await learner.fill('#in-pw', 'Marcus-new-2');
+    await learner.click('#login-form button[type=submit]');
+    await see(learner, 'Open your authenticator app');
+    expect(!(await learner.isVisible('.tabs')), 'app shown before the second step');
+    await shot(learner, '12e-two-factor-signin');
+    await learner.fill('#in-totp', '000000' === totp(learner.totpKey) ? '111111' : '000000');
+    await learner.click('#mfa-form button[type=submit]');
+    await toastMatch(learner, /didn't match/);
+    await learner.fill('#in-totp', totp(learner.totpKey));
+    await learner.click('#mfa-form button[type=submit]');
     await see(learner, 'Hey Marcus');
   });
   await step('Expired session refreshes on its own', async () => {
@@ -423,12 +530,34 @@ async function signIn(page, email, roleBtn) {
     await see(learner, "Can't reach TradeStart");
     await learner.unroute('**/rest/v1/**');
     await learner.click('[data-act=retry]');
-    await see(learner, 'Paid openings');
+    await see(learner, 'Paid helper and apprentice jobs');
+  });
+  await step('New job in their trade shows up in the learner\'s messages', async () => {
+    await tab(shop, 'post');
+    await shop.fill('#p-title', 'HVAC Install Helper');
+    await shop.fill('#p-pay', '$15/hr');
+    await shop.click('#post-form button[type=submit]');
+    await toastMatch(shop, /posted/);
+    await tab(learner, 'home');
+    await see(learner, 'new message');
+    await tab(learner, 'msgs');
+    await see(learner, 'New HVAC job: HVAC Install Helper');
+  });
+  await step('Learner can turn off email copies', async () => {
+    await learner.click('#acct');
+    await learner.click('#ac-mail');
+    await toastMatch(learner, /Emails off/);
+    expect(psql("select email_updates from profiles where full_name like 'Marcus%'") === 'f', 'email setting not saved');
+    await learner.click('.back'); await settled(learner);
   });
   await step('Shop closes the job; learner no longer sees it in openings', async () => {
     await tab(shop, 'post');
-    await shop.click('[data-act=toggle-job]');
-    await toastMatch(shop, /closed/i);
+    for (const id of psql('select id from jobs where is_open').split('\n').filter(Boolean)) {
+      await settled(shop);
+      await shop.click(`[data-act=toggle-job][data-id="${id}"]`);
+      await toastMatch(shop, /closed/i);
+    }
+    await shot(shop, '13a-jobs-closed');
     await tab(learner, 'home'); await tab(learner, 'jobs');
     expect(!(await learner.isVisible('[data-act=open-job]')), 'closed job still in openings');
   });
